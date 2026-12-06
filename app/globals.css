@@ -4,3 +4,71 @@
 body{font-family:Arial,Tahoma,sans-serif;font-size:14px;font-weight:400;background:#141110;color:#f4eee8;padding-bottom:80px}html[lang=ar] body{font-family:Tahoma,Arial,sans-serif}header{padding:10px 4%;gap:10px;background:#191412f7;min-height:56px}header b{font-size:14px;font-weight:600;letter-spacing:.5px}header a{font-size:12px}header #language{font-size:12px;border-color:#ffffff30!important;border-radius:7px!important;padding:6px!important}b,strong{font-weight:500}button,.cta{font-weight:500;font-size:13px;border-radius:8px;padding:10px 13px}.hero{padding:24px 16px 30px;background:radial-gradient(ellipse at 50% 0%,#50201b,#211512 65%,#141110)}.hero img{width:112px;box-shadow:0 8px 24px #0005;animation:none}.hero h1{font-size:clamp(25px,5vw,38px);font-weight:600;letter-spacing:0;margin:10px 0 0}.hero p{font-size:13px;margin:6px 0;line-height:1.6}.hero .cta{margin-top:9px}.wrap{max-width:900px;padding:18px 16px}h2{font-size:19px;font-weight:600;margin:10px 0}.notice{font-size:12px;line-height:1.7;color:#bdb1a8}input{font-size:16px;padding:11px 12px;border-radius:8px;background:#211b18;border-color:#ffffff20}.filters{top:56px;gap:6px;padding:10px 0;background:#141110f7;scrollbar-width:none}.filters button{font-size:12px;padding:8px 12px;border-radius:20px;background:#27201c}.group{margin:23px 0;animation:appear .25s both}.group h2{font-size:16px;font-weight:600;border-inline-start:2px solid #e9b937;padding-inline-start:9px;margin-bottom:10px;color:#f1ca65}.items{grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:0 24px;background:#1c1714;border:1px solid #ffffff12;border-radius:10px;padding:0 12px}.item{background:none;border:0;border-bottom:1px solid #ffffff12;border-radius:0;padding:10px 0;gap:10px;min-height:52px}.item:hover{transform:none}.item div{font-size:14px;line-height:1.55}.item div b,.item div strong{font-size:14px;font-weight:500}.item button{font-size:19px;line-height:1;width:34px;height:34px;padding:0;flex-shrink:0;background:#30271b;color:#f5cc61;border:1px solid #e9b93744;border-radius:8px}.links{gap:8px}.links a{padding:13px 8px;font-size:13px;border-radius:9px;background:#211a16}.bottom{padding:10px 4% max(10px,env(safe-area-inset-bottom));background:#211914f7}.bottom #total{font-size:15px;font-weight:500}dialog{border-radius:12px;padding:18px}footer{font-size:12px;padding:18px}#menu,#contact{scroll-margin-top:70px}@media(max-width:600px){.items{grid-template-columns:1fr}.item:last-child{border-bottom:0}}@media(max-width:360px){header a{display:none}.wrap{padding-inline:12px}}
 #menu{scroll-margin-top:76px}#deliveryOptions,#tableNotice{margin:12px 0}#cart .cta{margin:4px 2px;white-space:normal} [hidden]{display:none!important}
 .collection-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:14px 0}.collection{background:#171313;color:#ffda20;border:1px solid #493636;min-height:72px;font-weight:500;font-size:14px}.collection:hover{border-color:#ffda20}.collection-back{margin:12px 0;font-weight:500}.hero img{width:min(38vw,145px)}.hero{padding:24px 15px}.hero h1{font-size:clamp(26px,6vw,42px)}
+
+/* Food category cards and category transitions */
+.collection-grid {
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: clamp(9px,2.2vw,17px);
+  margin: 15px 0 8px;
+}
+.collection-photo {
+  display:block; position:relative; isolation:isolate; width:100%;
+  color:#fff; padding:0; overflow:hidden; min-width:0;
+  aspect-ratio: 1.25; border-radius:16px; text-align:start;
+  background:radial-gradient(ellipse at 65% 25%,#604231,#2b1e17 65%,#140f0d);
+  border:1px solid #fff3; box-shadow:0 6px 17px #0003;
+  animation:card-arrive .42s cubic-bezier(.23,.7,.24,1) backwards;
+  animation-delay:calc(var(--stagger,0) * 30ms);
+  transition:transform .22s ease,border-color .22s ease,box-shadow .22s ease;
+}
+.collection-photo img,.category-banner img {
+  position:absolute; inset:0; width:100%; height:100%;
+  object-fit:cover; object-position:center 52%; z-index:-2;
+  transform:scale(1.015); transition:transform .48s cubic-bezier(.2,.7,.25,1);
+}
+.collection-photo::after,.category-banner::after {
+  content:""; position:absolute; inset:0; z-index:-1; pointer-events:none;
+  background:linear-gradient(0deg,#100b08 0%,#100b08d6 21%,#100b0866 47%,transparent 76%);
+}
+.collection-info { position:absolute; inset-inline:12px; bottom:11px; display:grid; gap:3px; }
+.collection-info strong { color:#fff7ee; font-size:clamp(12px,3.75vw,20px); line-height:1.18; font-weight:700; overflow-wrap:anywhere; }
+.collection-info small { color:#f5ce71; font-size:clamp(10px,2.7vw,12px); font-weight:600; line-height:1.2; }
+.collection-arrow {
+  display:grid; place-items:center; position:absolute; inset-inline-end:8px; top:8px;
+  width:26px; height:26px; border:1px solid #fff5; border-radius:50%;
+  background:#18110dcc; color:#ffe5a6; font-size:15px;
+}
+html[dir="rtl"] .collection-arrow { transform:scaleX(-1); }
+.collection-sr { position:absolute; width:1px; height:1px; padding:0; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+.collection-photo:focus-visible,.collection-back:focus-visible { outline:2px solid #ffc957; outline-offset:3px; }
+.collection-photo:active { transform:scale(.972); }
+.photo-note { text-align:end; margin:8px 0 17px; color:#c4b3a7; font-size:11px; }
+.category-banner {
+  display:flex; align-items:flex-end; position:relative; isolation:isolate; overflow:hidden;
+  min-height:clamp(148px,35vw,235px); padding:18px; margin-bottom:12px;
+  border:1px solid #fff2; border-radius:16px; background:#352318;
+}
+.category-banner img { object-position:center 49%; }
+.category-banner::after { background:linear-gradient(0deg,#100b08f0,#100b087a 58%,#100b0812); }
+.category-banner .group-title {
+  margin:9px 0 0; padding:0; border:0; color:#fff9ee; font-size:clamp(22px,5vw,33px);
+  scroll-margin-top:115px; text-shadow:0 2px 16px #0009;
+}
+.category-banner .group-title:focus { outline:0; }
+.category-banner .collection-back {
+  background:#201610e8; color:#ffdb80; border:1px solid #f7cb7180;
+  padding:7px 10px; font-size:12px; margin:0;
+}
+@keyframes card-arrive {
+  from { opacity:0; transform:translateY(13px) scale(.985); }
+  to { opacity:1; transform:translateY(0) scale(1); }
+}
+@media (hover:hover) and (pointer:fine) {
+  .collection-photo:hover { transform:translateY(-3px); border-color:#e9b937; box-shadow:0 12px 26px #0006; }
+  .collection-photo:hover img { transform:scale(1.08); }
+}
+@media (min-width:640px) { .collection-grid { grid-template-columns:repeat(3,minmax(0,1fr)); } }
+@media (min-width:930px) { .collection-grid { grid-template-columns:repeat(4,minmax(0,1fr)); } }
+@media (prefers-reduced-motion:reduce) {
+  .collection-photo:hover,.collection-photo:active,.collection-photo:hover img { transform:none; }
+}
