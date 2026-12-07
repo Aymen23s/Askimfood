@@ -4,6 +4,7 @@ import { createClient } from '@supabase/supabase-js';
 import QRCode from 'qrcode';
 import './staff.css';
 import Catalog from './catalog';
+import {matchesKitchenQueue} from '../lib/kitchen-queue.mjs';
 
 const url=process.env.NEXT_PUBLIC_SUPABASE_URL;
 const key=process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
@@ -14,19 +15,21 @@ const clock=(value)=>new Intl.DateTimeFormat('fr-DZ',{dateStyle:'short',timeStyl
 const openStates=['new','preparing','ready'];
 function TableCard({table,onToggle}){
  const [qr,setQr]=useState(null);
- const pickup=table.channel==='pickup'||table.label.startsWith('TEST SUR PLACE · ');
+ const pickup=table.channel==='pickup';
+ const dineTest=table.label.startsWith('TEST SUR PLACE · ');
+ const hasQr=!pickup&&!dineTest;
  const link=useMemo(()=>{
   const u=new URL('/',process.env.NEXT_PUBLIC_MENU_BASE_URL||location.origin);
   u.searchParams.set('table',table.token); return u.href;
  },[table.token]);
  useEffect(()=>{
   let alive=true;
-  if(table.active&&!pickup) QRCode.toDataURL(link,{errorCorrectionLevel:'M',width:240,margin:3}).then(x=>{if(alive)setQr(x)}).catch(()=>{if(alive)setQr(null)});
+  if(table.active&&hasQr) QRCode.toDataURL(link,{errorCorrectionLevel:'M',width:240,margin:3}).then(x=>{if(alive)setQr(x)}).catch(()=>{if(alive)setQr(null)});
   return()=>{alive=false};
- },[link,table.active,pickup]);
- return <article className="staff-card"><strong>{table.label}</strong><p>{pickup?'Retrait en ligne · ':''}{table.active?'Active':'Désactivée'}</p>
- {table.active&&!pickup&&qr&&<a download={'askim-table-'+table.id+'.png'} href={qr}><img alt={'Télécharger le QR de '+table.label} src={qr} width="150" height="150"/></a>}
- <div className="staff-actions">{table.active&&!pickup&&<a className="cta" href={link} target="_blank" rel="noreferrer">Tester le lien</a>}<button type="button" onClick={()=>onToggle(table)}>{table.active?'Désactiver':'Réactiver'}</button></div></article>;
+ },[link,table.active,hasQr]);
+ return <article className="staff-card"><strong>{table.label}</strong><p>{pickup?'Retrait en ligne · ':dineTest?'Test sur place · ':''}{table.active?'Active':'Désactivée'}</p>
+ {table.active&&hasQr&&qr&&<a download={'askim-table-'+table.id+'.png'} href={qr}><img alt={'Télécharger le QR de '+table.label} src={qr} width="150" height="150"/></a>}
+ <div className="staff-actions">{table.active&&hasQr&&<a className="cta" href={link} target="_blank" rel="noreferrer">Tester le lien</a>}<button type="button" onClick={()=>onToggle(table)}>{table.active?'Désactiver':'Réactiver'}</button></div></article>;
 }
 export default function Staff(){
  const db=useMemo(()=>typeof window!=='undefined'&&url&&key?createClient(url,key):null,[]);
@@ -100,7 +103,7 @@ export default function Staff(){
  }
  if(!url||!key)return <main className="staff-shell" lang="fr" dir="ltr"><h1>Espace staff</h1><p>La connexion Supabase n’est pas configurée pour ce déploiement.</p></main>;
  if(viewer===undefined||viewer&&role===undefined)return <main className="staff-shell" lang="fr" dir="ltr"><p>Chargement…</p></main>;
- const visible=orders.filter(o=>queueFilter==='all'||(queueFilter==='test'?o.table_label.startsWith('TEST '):o.table_label==='RETRAIT WEB · '+queueFilter));
+ const visible=orders.filter(o=>matchesKitchenQueue(o.table_label,queueFilter));
  return <main className="staff-shell" lang="fr" dir="ltr">
   <div className="staff-header"><div><p>ASKIM FOOD</p><h1>Espace staff</h1></div>{viewer&&<button type="button" onClick={()=>{setMessage('');void db.auth.signOut()}}>Déconnexion</button>}</div>
   {message&&<p role="status" className="staff-notice">{message}</p>}
@@ -112,7 +115,7 @@ export default function Staff(){
     <div className="staff-grid">{summary&&[['Reçues',summary.received],['Servies',summary.served],['Annulées',summary.cancelled],['Valeur des commandes servies',money(summary.served_value)]].map(([name,n])=><article className="staff-card" key={name}><span>{name}</span><p><strong>{n}</strong></p></article>)}</div>
     <p>La valeur des commandes servies ne confirme pas les paiements encaissés.</p></>}
    {(tab==='orders'||tab==='kitchen')&&<><p className="staff-notice" role="status">{connection?'● En direct':'Actualisation toutes les 15 secondes'}</p>
-   <label>Filtrer la file <select value={queueFilter} onChange={e=>setQueueFilter(e.target.value)}><option value="all">Toutes les commandes</option><option value="El Hadjar">Retrait · El Hadjar</option><option value="Sidi Amar">Retrait · Sidi Amar</option><option value="test">Tests uniquement</option></select></label>
+   <label>Filtrer la file <select value={queueFilter} onChange={e=>setQueueFilter(e.target.value)}><optgroup label="Commandes réelles"><option value="all">Toutes les commandes réelles</option><option value="El Hadjar">El Hadjar · Retrait et sur place</option><option value="Sidi Amar">Sidi Amar · Retrait et sur place</option></optgroup><optgroup label="Tests"><option value="test">Tests uniquement</option><option value="test:El Hadjar">Tests · El Hadjar</option><option value="test:Sidi Amar">Tests · Sidi Amar</option></optgroup></select></label>
    <div className="staff-grid">{visible.length===0&&<p>Aucune commande à afficher.</p>}{visible.map(o=><article className="staff-card" key={o.id}><div className="staff-header"><strong>#{o.id} · {o.table_label}</strong><span>{labels[o.status]}</span></div><time dateTime={o.created_at}>{clock(o.created_at)}</time><ul>{o.order_items.map((item,i)=><li key={i}>{item.quantity} × {item.title}</li>)}</ul><p>{money(o.total_dzd)}</p><div className="staff-actions">{moves[o.status]&&<button type="button" disabled={pending!==null} onClick={()=>void move(o,moves[o.status][0])}>{moves[o.status][1]}</button>}
    {role==='admin'&&moves[o.status]&&<button type="button" className="staff-cancel" disabled={pending!==null} onClick={()=>{if(window.confirm('Annuler cette commande ?'))void move(o,'cancelled')}}>Annuler</button>}</div></article>)}</div></>}
   </>}
