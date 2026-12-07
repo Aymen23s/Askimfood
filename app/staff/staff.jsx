@@ -3,6 +3,7 @@ import { useCallback,useEffect,useMemo,useState } from 'react';
 import { createClient } from '@supabase/supabase-js';
 import QRCode from 'qrcode';
 import './staff.css';
+import Catalog from './catalog';
 
 const url=process.env.NEXT_PUBLIC_SUPABASE_URL;
 const key=process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
@@ -61,6 +62,7 @@ export default function Staff(){
  },[db,days]);
  useEffect(()=>{
   if(!db||!viewer||!role)return;
+  if(tab==='menu')return;
   if(tab==='tables'){void loadTables();return;}
   if(tab==='analytics'){void loadSummary();return;}
   void refresh();
@@ -100,7 +102,8 @@ export default function Staff(){
   <div className="staff-header"><div><p>ASKIM FOOD</p><h1>Espace staff</h1></div>{viewer&&<button type="button" onClick={()=>{setMessage('');void db.auth.signOut()}}>Déconnexion</button>}</div>
   {message&&<p role="status" className="staff-notice">{message}</p>}
   {!viewer?<form className="staff-card staff-form" onSubmit={signIn}><label>Adresse e-mail<input name="email" type="email" required autoComplete="username"/></label><label>Mot de passe<input name="password" type="password" required autoComplete="current-password"/></label><button disabled={pending==='login'}>Se connecter</button></form>:!role?<p>Ce compte n’a pas accès à l’espace staff.</p>:<>
-   <nav className="staff-tabs" aria-label="Sections staff">{[['kitchen','Cuisine'],...(role==='admin'?[['orders','Commandes'],['tables','Tables et QR'],['analytics','Statistiques']]:[])].map(([id,label])=><button key={id} type="button" aria-pressed={tab===id} onClick={()=>{setMessage('');setTab(id)}}>{label}</button>)}</nav>
+   <nav className="staff-tabs" aria-label="Sections staff">{[['kitchen','Cuisine'],...(role==='admin'?[['orders','Commandes'],['menu','Menu'],['tables','Tables et QR'],['analytics','Statistiques']]:[])].map(([id,label])=><button key={id} type="button" aria-pressed={tab===id} onClick={()=>{setMessage('');setTab(id)}}>{label}</button>)}</nav>
+   {role==='admin'&&tab==='menu'&&<Catalog db={db}/>}
    {tab==='tables'&&<><form className="staff-card staff-form" onSubmit={addTable}><label>Nom de la table<input name="label" required maxLength="40" placeholder="ex. Table 1"/></label><button>Ajouter une table</button></form><div className="staff-grid">{tables.map(table=><TableCard key={table.id} table={table} onToggle={toggleTable}/>)}</div></>}
    {tab==='analytics'&&<><label>Période <select value={days} onChange={e=>setDays(Number(e.target.value))}><option value={1}>Aujourd’hui</option><option value={7}>7 jours</option><option value={30}>30 jours</option></select></label>
     <div className="staff-grid">{summary&&[['Reçues',summary.received],['Servies',summary.served],['Annulées',summary.cancelled],['Valeur des commandes servies',money(summary.served_value)]].map(([name,n])=><article className="staff-card" key={name}><span>{name}</span><p><strong>{n}</strong></p></article>)}</div>

@@ -16,3 +16,12 @@
 .staff-actions{display:flex;flex-wrap:wrap;gap:8px}
 .staff-notice{background:#30251c;border-radius:8px;padding:8px 12px}
 .staff-shell button:disabled{opacity:.55;cursor:wait}
+.catalog-admin h2{margin-top:20px}
+.catalog-filters{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:end}
+.catalog-filters label,.catalog-line label{display:grid;gap:5px}
+.catalog-filters select{min-height:44px;padding:8px;background:#30251c;color:#fff;border:1px solid #fff4;border-radius:8px}
+.catalog-line{display:grid;grid-template-columns:minmax(0,1fr) 100px 108px 110px;gap:12px;align-items:end}
+.catalog-line strong{align-self:center;font-size:15px;text-align:start;overflow-wrap:anywhere}
+.catalog-line .catalog-stock{display:flex;align-items:center;gap:7px;min-height:42px}
+.catalog-stock input{width:auto}
+@media(max-width:640px){.catalog-line{grid-template-columns:1fr 1fr;align-items:end}.catalog-line strong{grid-column:1/-1}.catalog-line button{grid-column:1/-1;min-height:42px}}

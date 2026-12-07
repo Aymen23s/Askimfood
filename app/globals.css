@@ -72,3 +72,5 @@ html[dir="rtl"] .collection-arrow { transform:scaleX(-1); }
 @media (prefers-reduced-motion:reduce) {
   .collection-photo:hover,.collection-photo:active,.collection-photo:hover img { transform:none; }
 }
+.sold-out{display:inline-block;color:#ecc2af;padding:4px 9px;border:1px solid #db897c65;border-radius:20px;font-weight:600;font-size:11px;white-space:nowrap}
+#send-table-order:disabled{opacity:.55;cursor:not-allowed}

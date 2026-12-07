@@ -36,13 +36,13 @@ export async function POST(request){
   const {table,items,requestId}=payload??{};
   if(typeof table!=="string"||!UUID.test(table)||typeof requestId!=="string"||!UUID.test(requestId)||
      !Array.isArray(items)||items.length<1||items.length>20||
-     items.some(i=>!i||typeof i.id!=="string"||!/^[0-9]{1,2}-[0-9]{1,2}$/.test(i.id)||!Number.isInteger(i.qty)||i.qty<1||i.qty>12))
+     items.some(i=>!i||typeof i.id!=="string"||!/^[0-9]{1,2}-[0-9]{1,2}$/.test(i.id)||!Number.isInteger(i.qty)||i.qty<1||i.qty>12||!Number.isInteger(i.price)||i.price<1||i.price>100000))
      return reply({error:"invalid_order"},400);
   const db=database();
   if(!db) return reply({error:"unavailable"},503);
-  const {data,error}=await db.rpc("place_table_order",{p_token:table,p_request_id:requestId,p_items:items.map(({id,qty})=>({id,qty}))});
+  const {data,error}=await db.rpc("place_table_order",{p_token:table,p_request_id:requestId,p_items:items.map(({id,qty,price})=>({id,qty,price}))});
   if(error){
-    const codes={invalid_order:400,invalid_table:404,table_rate_limit:429};
+    const codes={invalid_order:400,invalid_table:404,table_rate_limit:429,menu_changed:409};
     return Object.hasOwn(codes,error.message)?reply({error:error.message},codes[error.message]):reply({error:"unavailable"},503);
   }
   return reply(data,201);
