@@ -14,7 +14,7 @@ const clock=(value)=>new Intl.DateTimeFormat('fr-DZ',{dateStyle:'short',timeStyl
 const openStates=['new','preparing','ready'];
 function TableCard({table,onToggle}){
  const [qr,setQr]=useState(null);
- const pickup=table.channel==='pickup';
+ const pickup=table.channel==='pickup'||table.label.startsWith('TEST SUR PLACE · ');
  const link=useMemo(()=>{
   const u=new URL('/',process.env.NEXT_PUBLIC_MENU_BASE_URL||location.origin);
   u.searchParams.set('table',table.token); return u.href;
