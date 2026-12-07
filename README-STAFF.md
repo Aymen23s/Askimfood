@@ -19,3 +19,7 @@ Admins can hide an existing dish from the customer menu without removing its ord
 ## Live customer menu only
 
 Set `ASKIM_MENU_ONLY=1` in the Vercel Production environment, with the same catalog project URL and publishable key as Preview. The live menu reads current prices and visibility, staff continue using the protected Preview dashboard, and the production table-order endpoint is disabled. Do not print the Preview QA QR for customer use.
+
+## One-table live order pilot
+
+Leave the pilot variables unset unless a specific table and staffed time window are approved. Create a real table with an unambiguous branch and table label. Do not reuse a test-table token. In Production only, set `ASKIM_PILOT_TABLE_TOKEN`, `ASKIM_PILOT_START`, and `ASKIM_PILOT_END` (ISO timestamps with offsets; the window can be at most four hours). Keep `ASKIM_MENU_ONLY=1`. The public site's order API then accepts only that active table's QR and only during that window. The menu and phone links still work at other times. Share its production QR at that single table only. Staff can disable the table in the protected dashboard immediately; the pilot also closes automatically at its end time.
