@@ -13,3 +13,5 @@ The existing phone and show-cart flow remains available without QR ordering. Dat
 ## Menu pricing and availability
 
 Apply the menu-admin migration before deploying this version. Admins can change the price or mark an existing dish sold out in Staff → Menu. Categories and translations remain in the public menu code. Prices are read from the database before QR ordering, and the server rejects stale prices rather than silently repricing an order. Already placed orders retain their original prices.
+
+Admins can hide an existing dish from the customer menu without removing its order history. The **Masqués** filter exposes a restore action. Restoring a dish preserves its previous price and sold-out setting. The archive migration must run before deploying this dashboard.

@@ -25,3 +25,6 @@
 .catalog-line .catalog-stock{display:flex;align-items:center;gap:7px;min-height:42px}
 .catalog-stock input{width:auto}
 @media(max-width:640px){.catalog-line{grid-template-columns:1fr 1fr;align-items:end}.catalog-line strong{grid-column:1/-1}.catalog-line button{grid-column:1/-1;min-height:42px}}
+@media(min-width:641px){.catalog-line{grid-template-columns:minmax(0,1fr) 90px 100px 104px 120px}}
+.catalog-line .catalog-visibility{background:#3c2d25;color:#ffe6cb;border:1px solid #e6af7755}
+@media(max-width:640px){.catalog-line .catalog-visibility{grid-column:1/-1}}
