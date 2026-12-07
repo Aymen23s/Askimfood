@@ -75,7 +75,7 @@ function categoryHeading(c,i) {
   }
   return `<h2 class="search-group-title">${c}</h2>`;
 }
-function render(){if(selected>=0&&!visibleCount(selected))selected=-1;const q=$('search').value.trim().toLowerCase();$('filters').innerHTML=[[t(21),-1],...data.map((x,i)=>[x[0],i]).filter(([,i])=>visibleCount(i)>0)].map(([c,i])=>`<button class="${selected===i?'active':''}" onclick="selectCat(${i})">${c}</button>`).join('');if(selected===-1&&!q){$('menuList').innerHTML='<div class="collection-grid">'+data.map(([c],i)=>visibleCount(i)?categoryCard(c,visibleCount(i),i):'').join('')+'</div><p class="photo-note">'+stockNote[lang]+'</p>';return;} $('menuList').innerHTML=data.map(([c,items],i)=>{if(selected!==-1&&selected!==i)return '';let rows=items.map(([n,p],j)=>isVisible(i+'-'+j)&&((c+' '+n).toLowerCase().includes(q))?`<article class="item"><div>${n}<br><strong>${p} ${t(27)}</strong></div>${isAvailable(i+'-'+j)?`<button aria-label="${t(26)}${n}" onclick="change('${i}-${j}',1)">+</button>`:`<span class="sold-out">${stockText[lang]}</span>`}</article>`:'').join('');return rows?`<section class="group">${categoryHeading(c,i)}<div class="items">${rows}</div></section>`:''}).join('')||'<p>'+t(22)+'</p>'}function selectCat(i){selected=i;render()}function change(k,d){if(d>0&&!isAvailable(k))return;basket[k]=(basket[k]||0)+d;if(basket[k]<=0)delete basket[k];update()}function update(){syncTableOrder();let total=0,count=0; $('cartItems').innerHTML=Object.entries(basket).map(([k,v])=>{let [i,j]=k.split('-').map(Number),[n,p]=data[i][1][j];total+=p*v;count+=v;return `<div class="line"><span>${data[i][0]} — ${n}<br><b>${p*v} ${t(27)}</b></span><button onclick="change('${k}',-1)">−</button>${v}<button onclick="change('${k}',1)">+</button></div>`}).join('')||t(23);$('total').textContent=total+' '+t(27);$('cartTotal').textContent=t(24)+total+' '+t(27);$('openCart').textContent=t(25)+' ('+count+')'}$('search').addEventListener('input',render);$('openCart').onclick=()=>{$('deliveryOptions').hidden=true;$('tableNotice').hidden=true;$('cart').showModal()};document.getElementById('language').onchange=e=>setLang(e.target.value);initTableOrder();let saved='ar';try{saved=localStorage.getItem('askim-lang')||'ar'}catch(e){}setLang(['ar','fr','en'].includes(saved)?saved:'ar');void refreshLiveMenu();window.addEventListener('focus',()=>void refreshLiveMenu());
+function render(){if(selected>=0&&!visibleCount(selected))selected=-1;const q=$('search').value.trim().toLowerCase();$('filters').innerHTML=[[t(21),-1],...data.map((x,i)=>[x[0],i]).filter(([,i])=>visibleCount(i)>0)].map(([c,i])=>`<button class="${selected===i?'active':''}" onclick="selectCat(${i})">${c}</button>`).join('');if(selected===-1&&!q){$('menuList').innerHTML='<div class="collection-grid">'+data.map(([c],i)=>visibleCount(i)?categoryCard(c,visibleCount(i),i):'').join('')+'</div><p class="photo-note">'+stockNote[lang]+'</p>';return;} $('menuList').innerHTML=data.map(([c,items],i)=>{if(selected!==-1&&selected!==i)return '';let rows=items.map(([n,p],j)=>isVisible(i+'-'+j)&&((c+' '+n).toLowerCase().includes(q))?`<article class="item"><div>${n}<br><strong>${p} ${t(27)}</strong></div>${isAvailable(i+'-'+j)?`<button aria-label="${t(26)}${n}" onclick="change('${i}-${j}',1)">+</button>`:`<span class="sold-out">${stockText[lang]}</span>`}</article>`:'').join('');return rows?`<section class="group">${categoryHeading(c,i)}<div class="items">${rows}</div></section>`:''}).join('')||'<p>'+t(22)+'</p>'}function selectCat(i){selected=i;render()}function change(k,d){if(d>0&&!isAvailable(k))return;basket[k]=(basket[k]||0)+d;if(basket[k]<=0)delete basket[k];update()}function update(){syncTableOrder();let total=0,count=0; $('cartItems').innerHTML=Object.entries(basket).map(([k,v])=>{let [i,j]=k.split('-').map(Number),[n,p]=data[i][1][j];total+=p*v;count+=v;return `<div class="line"><span>${data[i][0]} — ${n}<br><b>${p*v} ${t(27)}</b></span><button onclick="change('${k}',-1)">−</button>${v}<button onclick="change('${k}',1)">+</button></div>`}).join('')||t(23);$('total').textContent=total+' '+t(27);$('cartTotal').textContent=t(24)+total+' '+t(27);$('openCart').textContent=t(25)+' ('+count+')'}$('search').addEventListener('input',render);$('openCart').onclick=()=>{$('deliveryOptions').hidden=true;$('tableNotice').hidden=true;$('cart').showModal()};document.getElementById('language').onchange=e=>setLang(e.target.value);initTableOrder();initPickupOrder();let saved='ar';try{saved=localStorage.getItem('askim-lang')||'ar'}catch(e){}setLang(['ar','fr','en'].includes(saved)?saved:'ar');void refreshLiveMenu();window.addEventListener('focus',()=>void refreshLiveMenu());
 var tOrder;
 function initTableOrder(){
   const token=new URL(location.href).searchParams.get('table');
@@ -93,6 +93,34 @@ function initTableOrder(){
    if(res.ok){tOrder.table=data.table;tOrder.status=null;}else tOrder.status=data.error==='invalid_table'?'invalid':'offline';
   }).catch(()=>{tOrder.status='offline';}).finally(syncTableOrder);
 }
+const pickupCopy={
+  ar:{select:'اختر فرع الاستلام',el:'الحجار',sidi:'سيدي عمار',hint:'تجربة طلب للاستلام فقط. لا يُحضّر هذا الطلب.',send:'إرسال طلب تجريبي للمطبخ',sent:'وصل الطلب التجريبي رقم '},
+  fr:{select:'Choisir le point de retrait',el:'El Hadjar',sidi:'Sidi Amar',hint:'Essai du retrait sur place. Aucune commande réelle ne sera préparée.',send:'Envoyer une commande test',sent:'Commande test reçue en cuisine : n° '},
+  en:{select:'Choose a pickup branch',el:'El Hadjar',sidi:'Sidi Amar',hint:'Pickup test only. No food will be prepared.',send:'Send test order to kitchen',sent:'Test order received in the kitchen: #'}
+};
+function initPickupOrder(){
+  if(tOrder||document.querySelector('[data-live-catalog="required"]'))return;
+  fetch('/api/pickup-order',{cache:'no-store'}).then(async res=>{
+   if(!res.ok)return;
+   const {mode,branches}=await res.json();
+   if(tOrder||mode!=='test'||!Array.isArray(branches))return;
+   const ids=branches.filter(x=>['el-hadjar','sidi-amar'].includes(x));
+   if(!ids.length)return;
+   tOrder={kind:'pickup',branch:null,table:null,pending:false,key:null,requestId:null,status:null};
+   const group=document.createElement('section');group.className='pickup-box';
+   const hint=document.createElement('p');hint.id='pickup-hint';hint.className='notice';
+   const label=document.createElement('label');label.htmlFor='pickup-branch';
+   const caption=document.createElement('span');caption.id='pickup-caption';label.append(caption);
+   const select=document.createElement('select');select.id='pickup-branch';
+   select.add(new Option('',''));for(const id of ids)select.add(new Option('',id));
+   select.onchange=()=>{tOrder.branch=ids.includes(select.value)?select.value:null;tOrder.key=null;tOrder.requestId=null;tOrder.status=null;syncTableOrder()};
+   label.append(select);
+   const notice=document.createElement('p');notice.id='table-order-message';notice.className='notice';notice.setAttribute('role','status');
+   const button=document.createElement('button');button.type='button';button.className='cta';button.id='send-table-order';button.onclick=submitTableOrder;
+   group.append(hint,label,notice,button);$('cartTotal').after(group);
+   syncTableOrder();
+  }).catch(()=>{});
+}
 function tableCopy(key,value){
  const copy={
    ar:{checking:'يتم التحقق من الطاولة…',invalid:'رمز الطاولة غير صالح.',offline:'الطلب الرقمي غير متاح. اعرض سلتك على الطاقم.',empty:'أضف طبقًا إلى السلة أولاً.',wait:'جارٍ إرسال الطلب…',sent:'وصل الطلب رقم '+value+' للمطبخ.',failed:'لم يتم تأكيد الطلب. حاول من جديد.',invalid_order:'تحقق من الكميات: لا تتجاوز 12 من الصنف و30 قطعة إجمالاً.',table_rate_limit:'تم إرسال طلبات مؤخرًا. انتظر قليلًا.',menu_changed:'تغيّر السعر أو التوفّر. راجع سلتك.',confirm:'إرسال الطلب إلى المطبخ',table:'الطاولة: '},
@@ -105,21 +133,32 @@ function syncTableOrder(){
  if(!tOrder)return;
  const notice=$('table-order-message'),button=$('send-table-order');
  if(!notice||!button)return;
+ if(tOrder.kind==='pickup'){
+  const c=pickupCopy[lang],select=$('pickup-branch');
+  $('pickup-hint').textContent=c.hint;$('pickup-caption').textContent=c.select;
+  for(const opt of select.options)opt.text=c[opt.value==='el-hadjar'?'el':opt.value==='sidi-amar'?'sidi':'select'];
+  select.disabled=tOrder.pending;
+  notice.textContent=tOrder.status==='sent'?c.sent+tOrder.order:tOrder.status?tableCopy(tOrder.status):!menuReady?tableCopy('offline'):'';
+  button.textContent=c.send;button.disabled=!menuReady||tOrder.pending||!tOrder.branch||!Object.keys(basket).length;
+  return;
+ }
+
  notice.textContent=(tOrder.table?tableCopy('table')+tOrder.table+' · ':'')+(tOrder.status?tableCopy(tOrder.status,tOrder.order):tOrder.table&&!menuReady?tableCopy('offline'):'');
  button.textContent=tableCopy('confirm');
  button.hidden=!tOrder.table;
  button.disabled=!menuReady||tOrder.pending||!Object.keys(basket).length;
 }
 async function submitTableOrder(){
- if(!tOrder?.table||!menuReady||tOrder.pending)return;
+ if(!tOrder||!(tOrder.kind==='pickup'?tOrder.branch:tOrder.table)||!menuReady||tOrder.pending)return;
  const items=Object.entries(basket).map(([id,qty])=>({id,qty,price:liveCatalog.get(id).price_dzd}));
  if(!items.length)return;
  if(items.length>20||items.some(i=>i.qty>12)||items.reduce((n,i)=>n+i.qty,0)>30){tOrder.status='invalid_order';syncTableOrder();return;}
- const snapshot=JSON.stringify(items);
+ const snapshot=JSON.stringify([tOrder.branch??tOrder.token,items]);
  if(snapshot!==tOrder.key||!tOrder.requestId){tOrder.key=snapshot;tOrder.requestId=crypto.randomUUID();}
  tOrder.pending=true;tOrder.status='wait';syncTableOrder();
  try{
-  const res=await fetch('/api/table-order',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({items,table:tOrder.token,requestId:tOrder.requestId})});
+  const pickup=tOrder.kind==='pickup';
+  const res=await fetch(pickup?'/api/pickup-order':'/api/table-order',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({items,...(pickup?{branch:tOrder.branch}:{table:tOrder.token}),requestId:tOrder.requestId})});
   const data=await res.json();
   if(res.ok){
    for(const {id,qty} of items){if((basket[id]??0)<=qty)delete basket[id];else basket[id]-=qty;}

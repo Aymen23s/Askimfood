@@ -1,3 +1,4 @@
+import {readSmallJson} from "../../lib/request-json.mjs";
 import { createClient } from "@supabase/supabase-js";
 export const dynamic = "force-dynamic";
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -16,19 +17,6 @@ export async function GET(request){
   if(error) return reply({error:"unavailable"},503);
   if(!data) return reply({error:"invalid_table"},404);
   return reply({table:data});
-}
-async function readSmallJson(request){
-  const stream=request.body?.getReader();
-  if(!stream) throw new Error("invalid_order");
-  const decoder=new TextDecoder(); let body="",bytes=0;
-  for(;;){
-    const {done,value}=await stream.read();
-    if(done) break;
-    bytes+=value.byteLength;
-    if(bytes>8192){await stream.cancel();throw new Error("too_large");}
-    body+=decoder.decode(value,{stream:true});
-  }
-  return JSON.parse(body+decoder.decode());
 }
 export async function POST(request){
   if(request.headers.get("content-type")?.split(";")[0]!=="application/json") return reply({error:"invalid_order"},415);

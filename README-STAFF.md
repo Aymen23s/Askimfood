@@ -15,3 +15,7 @@ The existing phone and show-cart flow remains available without QR ordering. Dat
 Apply the menu-admin migration before deploying this version. Admins can change the price or mark an existing dish sold out in Staff → Menu. Categories and translations remain in the public menu code. Prices are read from the database before QR ordering, and the server rejects stale prices rather than silently repricing an order. Already placed orders retain their original prices.
 
 Admins can hide an existing dish from the customer menu without removing its order history. The **Masqués** filter exposes a restore action. Restoring a dish preserves its previous price and sold-out setting. The archive migration must run before deploying this dashboard.
+
+## No-QR pickup test (Preview only)
+
+The protected customer preview can submit a cart for pickup at El Hadjar or Sidi Amar. Set `ASKIM_PICKUP_PREVIEW=1` only for the Preview branch with the server-only table tokens for two clearly labeled QA pickup destinations. The staff kitchen list shows the selected branch in the order label. Do not print QR codes for those QA destinations. This feature is disabled in production and does not collect personal information or take payment. Test orders must not be prepared.
