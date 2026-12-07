@@ -16,9 +16,17 @@ create table askim_private.reward_visits (
  primary key(card_id,business_day),
  unique(branch,receipt)
 );
+create table askim_private.reward_offer_versions (
+ id bigint generated always as identity primary key,
+ name text not null check (length(btrim(name)) between 1 and 70),
+ terms text not null check (length(terms)<=180),
+ changed_by uuid references auth.users(id) on delete set null,
+ created_at timestamptz not null default now()
+);
 create table askim_private.reward_claims (
  card_id uuid not null references askim_private.reward_cards(id) on delete cascade,
  week_start date not null,
+ offer_id bigint not null references askim_private.reward_offer_versions(id),
  code text not null unique default upper(substr(replace(gen_random_uuid()::text,'-',''),1,16)),
  earned_at timestamptz not null,
  redeemed_at timestamptz,
@@ -28,7 +36,15 @@ create table askim_private.reward_claims (
 alter table askim_private.reward_cards enable row level security;
 alter table askim_private.reward_visits enable row level security;
 alter table askim_private.reward_claims enable row level security;
-revoke all on askim_private.reward_cards,askim_private.reward_visits,askim_private.reward_claims from public,anon,authenticated;
+alter table askim_private.reward_offer_versions enable row level security;
+revoke all on askim_private.reward_cards,askim_private.reward_visits,askim_private.reward_claims,askim_private.reward_offer_versions from public,anon,authenticated;
+
+create function askim_private.current_reward_offer()
+returns jsonb language sql stable set search_path='' as $$
+ select jsonb_build_object('version',id,'name',name,'terms',terms)
+ from askim_private.reward_offer_versions order by id desc limit 1
+$$;
+revoke all on function askim_private.current_reward_offer() from public,anon,authenticated;
 
 create function askim_private.reward_state(p_card uuid, p_now timestamptz)
 returns jsonb language sql stable set search_path='' as $$
@@ -36,8 +52,11 @@ returns jsonb language sql stable set search_path='' as $$
  select jsonb_build_object(
   'cardId',p_card,'weekStart',period.start_day,'weekEndsBefore',period.start_day+7,'goal',5,
   'visits',(select count(*) from askim_private.reward_visits where card_id=p_card and business_day>=period.start_day and business_day<period.start_day+7),
-  'claim',(select jsonb_build_object('status',case when redeemed_at is null then 'available' else 'used' end,'code',case when redeemed_at is null then code end)
-     from askim_private.reward_claims where card_id=p_card and week_start=period.start_day)
+  'offer',askim_private.current_reward_offer(),
+  'claim',(select jsonb_build_object('status',case when c.redeemed_at is null then 'available' else 'used' end,'code',case when c.redeemed_at is null then c.code end,
+      'offer',jsonb_build_object('version',o.id,'name',o.name,'terms',o.terms))
+     from askim_private.reward_claims c join askim_private.reward_offer_versions o on o.id=c.offer_id
+     where c.card_id=p_card and c.week_start=period.start_day)
  ) from period
 $$;
 revoke all on function askim_private.reward_state(uuid,timestamptz) from public,anon,authenticated;
@@ -48,6 +67,7 @@ declare local_day date:=(p_now at time zone 'Africa/Algiers')::date;
         week_of date:=date_trunc('week',local_day::timestamp)::date;
         receipt_key text:=upper(btrim(p_receipt));
         n integer;
+        reward_offer_id bigint;
 begin
  if p_branch is null or p_branch not in ('el-hadjar','sidi-amar') or receipt_key is null or receipt_key !~ '^[A-Z0-9][A-Z0-9/-]{0,59}$'
  then raise exception 'invalid_receipt'; end if;
@@ -57,12 +77,14 @@ begin
  then raise exception 'already_stamped_today'; end if;
  select count(*) into n from askim_private.reward_visits where card_id=p_card and business_day>=week_of and business_day<week_of+7;
  if n>=5 then raise exception 'week_complete'; end if;
+ select id into reward_offer_id from askim_private.reward_offer_versions order by id desc limit 1;
+ if reward_offer_id is null then raise exception 'offer_not_configured'; end if;
  begin
   insert into askim_private.reward_visits(card_id,business_day,branch,receipt,stamped_by,stamped_at)
   values (p_card,local_day,p_branch,receipt_key,p_staff,p_now);
  exception when unique_violation then raise exception 'receipt_already_used';
  end;
- if n=4 then insert into askim_private.reward_claims(card_id,week_start,earned_at) values (p_card,week_of,p_now); end if;
+ if n=4 then insert into askim_private.reward_claims(card_id,week_start,offer_id,earned_at) values (p_card,week_of,reward_offer_id,p_now); end if;
  return askim_private.reward_state(p_card,p_now);
 end $$;
 revoke all on function askim_private.record_reward_visit(uuid,text,text,uuid,timestamptz) from public,anon,authenticated;
@@ -97,6 +119,30 @@ revoke all on function public.rewards_open_card(text),public.rewards_read_card(t
 grant execute on function public.rewards_open_card(text),public.rewards_read_card(text) to service_role;
 
 -- Existing authenticated admins only for initial pilot. No role changes.
+create function public.rewards_get_offer()
+returns jsonb language plpgsql stable security definer set search_path='' as $$
+begin
+ if not exists (select 1 from public.staff_members where user_id=(select auth.uid()) and role='admin')
+ then raise exception 'not_allowed'; end if;
+ return askim_private.current_reward_offer();
+end $$;
+create function public.rewards_set_offer(p_name text,p_terms text,p_expected_version bigint)
+returns jsonb language plpgsql security definer set search_path='' as $$
+declare current_id bigint; new_id bigint; clean_name text:=btrim(p_name); clean_terms text:=coalesce(btrim(p_terms),'');
+begin
+ if not exists (select 1 from public.staff_members where user_id=(select auth.uid()) and role='admin')
+ then raise exception 'not_allowed'; end if;
+ if clean_name is null or length(clean_name) not between 1 and 70 or length(clean_terms)>180
+ then raise exception 'invalid_offer'; end if;
+ perform pg_catalog.pg_advisory_xact_lock(613880472,901);
+ select id into current_id from askim_private.reward_offer_versions order by id desc limit 1;
+ if current_id is distinct from p_expected_version then raise exception 'offer_changed'; end if;
+ insert into askim_private.reward_offer_versions(name,terms,changed_by) values(clean_name,clean_terms,auth.uid()) returning id into new_id;
+ return jsonb_build_object('version',new_id,'name',clean_name,'terms',clean_terms);
+end $$;
+revoke all on function public.rewards_get_offer(),public.rewards_set_offer(text,text,bigint) from public,anon,authenticated;
+grant execute on function public.rewards_get_offer(),public.rewards_set_offer(text,text,bigint) to authenticated;
+
 create function public.rewards_stamp(p_card uuid,p_branch text,p_receipt text)
 returns jsonb language plpgsql security definer set search_path='' as $$
 begin

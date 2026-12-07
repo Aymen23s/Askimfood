@@ -4,6 +4,7 @@ import { createClient } from '@supabase/supabase-js';
 import QRCode from 'qrcode';
 import './staff.css';
 import Catalog from './catalog';
+import RewardsOffer from './rewards-offer';
 
 const url=process.env.NEXT_PUBLIC_SUPABASE_URL;
 const key=process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
@@ -27,7 +28,7 @@ function TableCard({table,onToggle}){
  {table.active&&qr&&<a download={'askim-table-'+table.id+'.png'} href={qr}><img alt={'Télécharger le QR de '+table.label} src={qr} width="150" height="150"/></a>}
  <div className="staff-actions">{table.active&&<a className="cta" href={link} target="_blank" rel="noreferrer">Tester le lien</a>}<button type="button" onClick={()=>onToggle(table)}>{table.active?'Désactiver':'Réactiver'}</button></div></article>;
 }
-export default function Staff(){
+export default function Staff({rewardsEnabled=false}){
  const db=useMemo(()=>typeof window!=='undefined'&&url&&key?createClient(url,key):null,[]);
  const [viewer,setViewer]=useState(undefined),[role,setRole]=useState(undefined),[orders,setOrders]=useState([]),[tables,setTables]=useState([]),[summary,setSummary]=useState(null),[days,setDays]=useState(7),[tab,setTab]=useState('kitchen'),[connection,setConnection]=useState(false),[message,setMessage]=useState(''),[pending,setPending]=useState(null);
  useEffect(()=>{
@@ -102,8 +103,9 @@ export default function Staff(){
   <div className="staff-header"><div><p>ASKIM FOOD</p><h1>Espace staff</h1></div>{viewer&&<button type="button" onClick={()=>{setMessage('');void db.auth.signOut()}}>Déconnexion</button>}</div>
   {message&&<p role="status" className="staff-notice">{message}</p>}
   {!viewer?<form className="staff-card staff-form" onSubmit={signIn}><label>Adresse e-mail<input name="email" type="email" required autoComplete="username"/></label><label>Mot de passe<input name="password" type="password" required autoComplete="current-password"/></label><button disabled={pending==='login'}>Se connecter</button></form>:!role?<p>Ce compte n’a pas accès à l’espace staff.</p>:<>
-   <nav className="staff-tabs" aria-label="Sections staff">{[['kitchen','Cuisine'],...(role==='admin'?[['orders','Commandes'],['menu','Menu'],['tables','Tables et QR'],['analytics','Statistiques']]:[])].map(([id,label])=><button key={id} type="button" aria-pressed={tab===id} onClick={()=>{setMessage('');setTab(id)}}>{label}</button>)}</nav>
+   <nav className="staff-tabs" aria-label="Sections staff">{[['kitchen','Cuisine'],...(role==='admin'?[['orders','Commandes'],['menu','Menu'],...(rewardsEnabled?[['rewards','Fidélité']]:[]),['tables','Tables et QR'],['analytics','Statistiques']]:[])].map(([id,label])=><button key={id} type="button" aria-pressed={tab===id} onClick={()=>{setMessage('');setTab(id)}}>{label}</button>)}</nav>
    {role==='admin'&&tab==='menu'&&<Catalog db={db}/>}
+   {role==='admin'&&rewardsEnabled&&tab==='rewards'&&<RewardsOffer db={db}/>}
    {tab==='tables'&&<><form className="staff-card staff-form" onSubmit={addTable}><label>Nom de la table<input name="label" required maxLength="40" placeholder="ex. Table 1"/></label><button>Ajouter une table</button></form><div className="staff-grid">{tables.map(table=><TableCard key={table.id} table={table} onToggle={toggleTable}/>)}</div></>}
    {tab==='analytics'&&<><label>Période <select value={days} onChange={e=>setDays(Number(e.target.value))}><option value={1}>Aujourd’hui</option><option value={7}>7 jours</option><option value={30}>30 jours</option></select></label>
     <div className="staff-grid">{summary&&[['Reçues',summary.received],['Servies',summary.served],['Annulées',summary.cancelled],['Valeur des commandes servies',money(summary.served_value)]].map(([name,n])=><article className="staff-card" key={name}><span>{name}</span><p><strong>{n}</strong></p></article>)}</div>

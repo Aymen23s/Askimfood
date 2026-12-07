@@ -31,3 +31,6 @@
 .ar-staff input,.ar-staff select{color:#fff3e3;border:1px solid #866d58;background:#1b120e;padding:10px 12px;border-radius:9px;min-height:44px;width:100%}
 .ar-summary,.ar-feedback{padding:10px;border:1px solid #89603b;background:#352317;border-radius:9px;margin:14px 0}
 .ar-redeem{width:100%;margin-top:9px}
+.ar-offer{display:grid;gap:3px;margin-top:16px;border-top:1px solid #b9804d75;padding-top:12px}
+.ar-offer p{margin:0;color:#ffd084;font-size:12px}.ar-offer strong{font-size:21px}.ar-offer span{color:#f0d8bf;font-size:14px}
+.ar-edit{margin-top:16px;padding:12px;border-radius:12px;border:1px solid #785643}.ar-edit summary{cursor:pointer;min-height:32px;font-weight:750}

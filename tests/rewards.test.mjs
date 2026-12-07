@@ -1,6 +1,6 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {startDemo,moveDay,snapshot,stamp,redeem,weekStart} from "../app/rewards-demo/rules.mjs";
+import {startDemo,moveDay,snapshot,stamp,redeem,weekStart,changeOffer} from "../app/rewards-demo/rules.mjs";
 const member=()=>({...startDemo(),enrolled:true});
 const tick=(s,n=1)=>({...s,day:moveDay(s.day,n)});
 test("fifth visit over five days across both branches unlocks exactly one reward",()=>{
@@ -28,4 +28,23 @@ test("Algiers calendar week wraps after Sunday, old visits excluded",()=>{
  assert.equal(weekStart("2026-12-14"),"2026-12-14");
  const s=stamp(member(),"el-hadjar","receipt").state;
  assert.equal(snapshot(tick(s,7)).count,0);
+});
+
+test("staff can change the reward without changing a claim already earned",()=>{
+ let s=member();
+ for(let i=1;i<=5;i++){
+  if(i>1)s=tick(s);
+  s=stamp(s,"el-hadjar","r-"+i).state;
+ }
+ assert.equal(snapshot(s).reward.offer.name,"Free fries");
+ s=changeOffer(s,"  Free lemonade  ","  Only with a meal. ");
+ assert.equal(s.offer.name,"Free lemonade");
+ assert.equal(snapshot(s).reward.offer.name,"Free fries");
+ assert.equal(changeOffer(s,"   ",""),null);
+ s=tick(s,3);
+ for(let i=1;i<=5;i++){
+  if(i>1)s=tick(s);
+  s=stamp(s,"el-hadjar","next-"+i).state;
+ }
+ assert.deepEqual(snapshot(s).reward.offer,{name:"Free lemonade",terms:"Only with a meal."});
 });
