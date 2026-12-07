@@ -19,3 +19,7 @@ Admins can hide an existing dish from the customer menu without removing its ord
 ## Live customer menu only
 
 Set `ASKIM_MENU_ONLY=1` in the Vercel Production environment, with the same catalog project URL and publishable key as Preview. The live menu reads current prices and visibility, staff continue using the protected Preview dashboard, and the production table-order endpoint is disabled. Do not print the Preview QA QR for customer use.
+
+## Live no-QR pickup
+
+Apply the live-pickup migration before deploying. Keep `ASKIM_MENU_ONLY=1` so table QR remains disabled. Configure `ASKIM_PICKUP_LIVE=1` and the two server-only tokens for active, dedicated pickup routes in Production. Preview uses separate QA destinations. Customers choose a branch, submit their cart and receive an order number; no online payment is collected. Staff see the branch in the protected **Cuisine** queue. Disabling a pickup destination stops it accepting new orders. Do not print a QR for a pickup destination.
