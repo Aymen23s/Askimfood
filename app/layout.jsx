@@ -1,3 +1,3 @@
 import "./globals.css";
-export const metadata={referrer:"no-referrer",title:"Askim Food | Menu Digital",description:"Découvrez notre carte interactive en arabe, français et anglais.",icons:{icon:"/profile.png"},openGraph:{title:"Askim Food | Menu Digital",description:"Notre carte interactive en trois langues.",images:["https://askim-food-menu.vercel.app/profile.png"]}};
+export const metadata={referrer:"no-referrer",title:"Askim Food | Menu Digital",description:"Découvrez notre carte interactive en arabe, français et anglais.",icons:{icon:"/profile.png"},openGraph:{title:"Askim Food | Menu Digital",description:"Notre carte interactive en trois langues.",type:"website",url:"https://askim-food-menu.vercel.app/",images:[{url:"https://askim-food-menu.vercel.app/askim-share.jpg",width:512,height:512,alt:"Logo Askim Food"}]}};
 export default function Layout({children}){return <html lang="ar" dir="rtl" suppressHydrationWarning><body>{children}</body></html>;}
