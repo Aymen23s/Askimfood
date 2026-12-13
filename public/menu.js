@@ -78,7 +78,7 @@ function categoryHeading(c,i) {
   }
   return `<h2 class="search-group-title">${c}</h2>`;
 }
-function render(){if(liveCatalogRequired&&!menuReady){$('filters').textContent='';$('menuList').textContent=(menuError?menuOffline:menuPending)[lang];return;}if(selected>=0&&!visibleCount(selected))selected=-1;const q=$('search').value.trim().toLowerCase();$('filters').innerHTML=[[t(21),-1],...data.map((x,i)=>[x[0],i]).filter(([,i])=>visibleCount(i)>0)].map(([c,i])=>`<button class="${selected===i?'active':''}" onclick="selectCat(${i})">${c}</button>`).join('');if(selected===-1&&!q){$('menuList').innerHTML='<div class="collection-grid">'+data.map(([c],i)=>visibleCount(i)?categoryCard(c,visibleCount(i),i):'').join('')+'</div><p class="photo-note">'+stockNote[lang]+'</p>';return;} $('menuList').innerHTML=data.map(([c,items],i)=>{if(selected!==-1&&selected!==i)return '';let rows=items.map(([n,p],j)=>isVisible(i+'-'+j)&&((c+' '+n).toLowerCase().includes(q))?`<article class="item"><div>${n}<br><strong>${p} ${t(27)}</strong></div>${isAvailable(i+'-'+j)?`<button aria-label="${t(26)}${n}" onclick="change('${i}-${j}',1)">+</button>`:`<span class="sold-out">${stockText[lang]}</span>`}</article>`:'').join('');return rows?`<section class="group">${categoryHeading(c,i)}<div class="items">${rows}</div></section>`:''}).join('')||'<p>'+t(22)+'</p>'}function selectCat(i){selected=i;render()}function change(k,d){if(d>0&&!isAvailable(k))return;basket[k]=(basket[k]||0)+d;if(basket[k]<=0)delete basket[k];update()}function update(){syncTableOrder();let total=0,count=0; $('cartItems').innerHTML=Object.entries(basket).map(([k,v])=>{let [i,j]=k.split('-').map(Number),[n,p]=data[i][1][j];total+=p*v;count+=v;return `<div class="line"><span>${data[i][0]} — ${n}<br><b>${p*v} ${t(27)}</b></span><button onclick="change('${k}',-1)">−</button>${v}<button onclick="change('${k}',1)">+</button></div>`}).join('')||t(23);$('total').textContent=total+' '+t(27);$('cartTotal').textContent=t(24)+total+' '+t(27);$('openCart').textContent=t(25)+' ('+count+')'}$('search').addEventListener('input',render);$('openCart').onclick=()=>{$('deliveryOptions').hidden=true;$('tableNotice').hidden=true;$('cart').showModal()};document.getElementById('language').onchange=e=>setLang(e.target.value);initTableOrder();initPickupOrder();let saved='ar';try{saved=localStorage.getItem('askim-lang')||'ar'}catch(e){}setLang(['ar','fr','en'].includes(saved)?saved:'ar');void refreshLiveMenu();window.addEventListener('focus',()=>void refreshLiveMenu());
+function render(){if(liveCatalogRequired&&!menuReady){$('filters').textContent='';$('menuList').textContent=(menuError?menuOffline:menuPending)[lang];return;}if(selected>=0&&!visibleCount(selected))selected=-1;const q=$('search').value.trim().toLowerCase();$('filters').innerHTML=[[t(21),-1],...data.map((x,i)=>[x[0],i]).filter(([,i])=>visibleCount(i)>0)].map(([c,i])=>`<button class="${selected===i?'active':''}" onclick="selectCat(${i})">${c}</button>`).join('');if(selected===-1&&!q){$('menuList').innerHTML='<div class="collection-grid">'+data.map(([c],i)=>visibleCount(i)?categoryCard(c,visibleCount(i),i):'').join('')+'</div><p class="photo-note">'+stockNote[lang]+'</p>';return;} $('menuList').innerHTML=data.map(([c,items],i)=>{if(selected!==-1&&selected!==i)return '';let rows=items.map(([n,p],j)=>isVisible(i+'-'+j)&&((c+' '+n).toLowerCase().includes(q))?`<article class="item"><div>${n}<br><strong>${p} ${t(27)}</strong></div>${isAvailable(i+'-'+j)?`<button aria-label="${t(26)}${n}" onclick="change('${i}-${j}',1)">+</button>`:`<span class="sold-out">${stockText[lang]}</span>`}</article>`:'').join('');return rows?`<section class="group">${categoryHeading(c,i)}<div class="items">${rows}</div></section>`:''}).join('')||'<p>'+t(22)+'</p>'}function selectCat(i){selected=i;render()}function change(k,d){if(d>0&&!isAvailable(k))return;basket[k]=(basket[k]||0)+d;if(basket[k]<=0)delete basket[k];update();if(d>0)printCounterTicket()}function update(){syncTableOrder();let total=0,count=0; $('cartItems').innerHTML=Object.entries(basket).map(([k,v])=>{let [i,j]=k.split('-').map(Number),[n,p]=data[i][1][j];total+=p*v;count+=v;return `<div class="line"><span>${data[i][0]} — ${n}<br><b>${p*v} ${t(27)}</b></span><button onclick="change('${k}',-1)">−</button>${v}<button onclick="change('${k}',1)">+</button></div>`}).join('')||t(23);$('total').textContent=total+' '+t(27);$('cartTotal').textContent=t(24)+total+' '+t(27);$('openCart').textContent=t(25)+' ('+count+')'}$('search').addEventListener('input',render);$('openCart').onclick=()=>{$('deliveryOptions').hidden=true;$('tableNotice').hidden=true;$('cart').showModal()};document.getElementById('language').onchange=e=>setLang(e.target.value);initTableOrder();initPickupOrder();let saved='ar';try{saved=localStorage.getItem('askim-lang')||'ar'}catch(e){}setLang(['ar','fr','en'].includes(saved)?saved:'ar');void refreshLiveMenu();window.addEventListener('focus',()=>void refreshLiveMenu());
 var tOrder;
 function initTableOrder(){
   if(liveCatalogRequired)return;
@@ -171,3 +171,27 @@ async function submitTableOrder(){
   else tOrder.status=['invalid_order','table_rate_limit'].includes(data.error)?data.error:data.error==='invalid_table'?'invalid':data.error==='unavailable'?'offline':'failed';
  }catch{tOrder.status='failed';}finally{tOrder.pending=false;syncTableOrder();}
 }
+
+function printCounterTicket() {
+ const ticket=document.querySelector('.counter-ticket');
+ if(!ticket||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+ ticket.getAnimations().forEach(animation=>animation.cancel());
+ ticket.animate([{transform:'translateY(7px)',clipPath:'inset(20% 0 0 0)'},{transform:'translateY(-2px)',clipPath:'inset(0 0 0 0)',offset:.76},{transform:'none',clipPath:'inset(0 0 0 0)'}],{duration:280,easing:'cubic-bezier(.2,.75,.3,1)'});
+}
+function translateCounter() {
+ const dict={
+  ar:{eyebrow:'عـنـابـة · قائمة الطعام',hero:'أشكم|فود',tag:'الذوق اللي يجمعنا',cta:'شوف المينو',branches:'الحجار · سيدي عمار',kicker:'اختار واش تشتهي',subtotal:'المجموع'},
+  fr:{eyebrow:'ANNABA · MENU DIGITAL',hero:'Le comptoir|Askim',tag:'Du croustillant, du fondant, et de quoi se régaler.',cta:'Voir le menu',branches:'El Hadjar · Sidi Amar',kicker:'Choisissez votre envie',subtotal:'Sous-total'},
+  en:{eyebrow:'ANNABA · DIGITAL MENU',hero:'The Askim|Counter',tag:'Something crispy, something cheesy, something good.',cta:'Explore the menu',branches:'El Hadjar · Sidi Amar',kicker:'Find your favorite',subtotal:'Subtotal'}
+ };
+ const copy=dict[document.documentElement.lang]||dict.ar;
+ document.querySelectorAll('[data-counter]').forEach(el=>{
+  const k=el.dataset.counter;
+  if(k==='hero'){
+   const [a,b]=copy.hero.split('|');const dot=document.createElement('span');dot.textContent='.';
+   el.replaceChildren(a,document.createElement('br'),b,dot);
+  }else el.textContent=copy[k];
+ });
+}
+translateCounter();
+document.getElementById('language').addEventListener('change',translateCounter);
