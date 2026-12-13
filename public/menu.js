@@ -85,7 +85,7 @@ function initTableOrder(){
   notice.id='table-order-message'; notice.className='notice'; notice.setAttribute('role','status');
   const button=document.createElement('button');
   button.type='button'; button.id='send-table-order';button.className='cta';button.hidden=true;
-  button.onclick=submitTableOrder;
+  button.onclick=()=>showTableReview("qr");
   $('cartTotal').after(notice,button);
   tOrder.status='checking';syncTableOrder();
   fetch('/api/table-order?table='+encodeURIComponent(token),{cache:'no-store'}).then(async res=>{
@@ -145,7 +145,7 @@ function syncTableOrder(){
 
  notice.textContent=(tOrder.table?tableCopy('table')+tOrder.table+' · ':'')+(tOrder.status?tableCopy(tOrder.status,tOrder.order):tOrder.table&&!menuReady?tableCopy('offline'):'');
  button.textContent=tableCopy('confirm');
- button.hidden=!tOrder.table;
+ button.hidden=true;
  button.disabled=!menuReady||tOrder.pending||!Object.keys(basket).length;
 }
 async function submitTableOrder(){
@@ -180,6 +180,7 @@ function closeDineOrder(){
 }
 function openDineOrder(){
  $('deliveryOptions').hidden=true;
+ if(tOrder?.kind!=='pickup'&&tOrder?.table){showTableReview('qr');return;}
  const panel=$('dine-order');
  $('tableNotice').hidden=!!panel;
  if(panel){panel.hidden=false;syncDineOrder();$('dine-branch').focus();}
@@ -203,7 +204,7 @@ function initDineOrder(){
   branch.onchange=()=>{dineOrder.branch=branch.value;dineOrder.ref=null;resetDineAttempt();renderDineTables();syncDineOrder()};
   panel.querySelector('#dine-table').onchange=e=>{dineOrder.ref=e.target.value;resetDineAttempt();syncDineOrder()};
   const status=document.createElement('p');status.id='dine-result';status.className='notice';status.setAttribute('role','status');panel.append(status);
-  const submit=document.createElement('button');submit.id='dine-submit';submit.type='button';submit.className='cta';submit.onclick=submitDineOrder;panel.append(submit);
+  const submit=document.createElement('button');submit.id='dine-submit';submit.type='button';submit.className='cta';submit.onclick=()=>showTableReview("dine");panel.append(submit);
   $('tableNotice').after(panel);renderDineTables();syncDineOrder();
  }).catch(()=>{});
 }
@@ -222,7 +223,7 @@ function syncDineOrder(){
  t.options[0].text=c.table;
  b.disabled=dineOrder.pending;t.disabled=dineOrder.pending||!dineOrder.branch;
  $('dine-result').textContent=dineOrder.status==='sent'?c.sent+dineOrder.order:dineOrder.status?tableCopy(dineOrder.status):!menuReady?tableCopy('offline'):'';
- button.textContent=c.send;button.disabled=!menuReady||dineOrder.pending||!dineOrder.branch||!dineOrder.ref||!Object.keys(basket).length;
+ button.textContent=reviewCopy[lang].title;button.disabled=!menuReady||dineOrder.pending||!dineOrder.branch||!dineOrder.ref||!Object.keys(basket).length;
 }
 async function submitDineOrder(){
  if(!dineOrder?.branch||!dineOrder.ref||!menuReady||dineOrder.pending)return;
@@ -242,6 +243,74 @@ async function submitDineOrder(){
    await refreshLiveMenu();resetDineAttempt();dineOrder.status='menu_changed';
   }else dineOrder.status=['invalid_order','table_rate_limit'].includes(data.error)?data.error:data.error==='invalid_table'?'invalid':data.error==='unavailable'?'offline':'failed';
  }catch{dineOrder.status='failed';}finally{dineOrder.pending=false;syncDineOrder();}
+}
+
+const reviewCopy={
+ ar:{title:'تأكد طلبك؟',yes:'نعم، أرسل الطلب',no:'لا، نعدّل الطلب',total:'المجموع'},
+ fr:{title:'Confirmer votre commande ?',yes:'Oui, envoyer',no:'Non, modifier',total:'Total'},
+ en:{title:'Confirm your order?',yes:'Yes, send order',no:'No, modify',total:'Total'}
+};
+function tableReviewData(kind){
+ const qr=kind==='qr';
+ const state=qr?tOrder:dineOrder;
+ if(!state||!menuReady||state.pending)return null;
+ const dest=qr&&state.kind!=='pickup'&&state.table?[state.token]:!qr&&state.branch&&state.ref?[state.branch,state.ref]:null;
+ const entries=Object.entries(basket);
+ if(!dest||!entries.length||entries.some(([id])=>!liveCatalog.has(id)||!isAvailable(id)))return null;
+ const items=entries.map(([id,qty])=>({id,qty,price:liveCatalog.get(id).price_dzd}));
+ return {snapshot:JSON.stringify([...dest,items]),items};
+}
+function showTableReview(kind){
+ const review=tableReviewData(kind);
+ if(!review)return;
+ let sheet=$('table-confirmation');
+ if(!sheet){
+  sheet=document.createElement('dialog');
+  sheet.id='table-confirmation';
+  sheet.setAttribute('aria-labelledby','table-confirmation-title');
+  sheet.setAttribute('aria-describedby','table-confirmation-location table-confirmation-total');
+  sheet.innerHTML='<h2 id="table-confirmation-title"></h2><p id="table-confirmation-location"></p><ul id="table-confirmation-items"></ul><p id="table-confirmation-total"></p><div class="table-confirmation-actions"><button type="button" id="table-confirmation-no" autofocus></button><button type="button" class="cta" id="table-confirmation-yes"></button></div>';
+  $('cart').after(sheet);
+ }
+ if(sheet.open)return;
+ const copy=reviewCopy[lang];
+ const exit=()=>{
+  sheet.close();
+  $('cart').close();
+  closeDineOrder();
+  const search=$('search');
+  search.focus({preventScroll:true});
+  $('menu').scrollIntoView({block:'start'});
+ };
+ $('table-confirmation-title').textContent=copy.title;
+ const destination=kind==='qr'?tOrder.table:[...$('dine-branch').selectedOptions,...$('dine-table').selectedOptions].map(o=>o.text).join(' · ');
+ $('table-confirmation-location').textContent=destination;
+ $('table-confirmation-items').replaceChildren(...review.items.map(({id,qty})=>{
+  const [i,j]=id.split('-').map(Number);
+  const li=document.createElement('li');
+  li.textContent=qty+' × '+data[i][1][j][0];
+  return li;
+ }));
+ const total=review.items.reduce((n,item)=>n+item.qty*item.price,0);
+ $('table-confirmation-total').textContent=copy.total+' : '+total.toLocaleString(lang==='ar'?'ar-DZ':lang)+' '+t(27);
+ $('table-confirmation-no').textContent=copy.no;
+ $('table-confirmation-yes').textContent=copy.yes;
+ $('table-confirmation-no').onclick=exit;
+ sheet.oncancel=e=>{e.preventDefault();exit();};
+ $('table-confirmation-yes').onclick=()=>{
+  if(!sheet.open)return;
+  const current=tableReviewData(kind);
+  sheet.close();
+  if(current?.snapshot!==review.snapshot){
+   if(kind==='qr'){tOrder.status='menu_changed';syncTableOrder();}
+   else{dineOrder.status='menu_changed';syncDineOrder();}
+   return;
+  }
+  if(kind==='qr')void submitTableOrder();
+  else void submitDineOrder();
+ };
+ sheet.showModal();
+ $('table-confirmation-no').focus();
 }
 
 initTableOrder();initPickupOrder();initDineOrder();let saved='ar';try{saved=localStorage.getItem('askim-lang')||'ar'}catch(e){}setLang(['ar','fr','en'].includes(saved)?saved:'ar');void refreshLiveMenu();window.addEventListener('focus',()=>void refreshLiveMenu());

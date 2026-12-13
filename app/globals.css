@@ -80,3 +80,11 @@ html[dir="rtl"] .collection-arrow { transform:scaleX(-1); }
 .pickup-box .notice{margin:5px 0}
 #dine-order label+label{margin-top:8px}
 #dine-submit:disabled{opacity:.55;cursor:not-allowed}
+
+#table-confirmation{width:min(92vw,460px);max-height:80dvh;overflow:auto}
+#table-confirmation h2{margin-top:0}
+#table-confirmation ul{padding-inline-start:1.4rem}
+#table-confirmation li{padding-block:.2rem}
+#table-confirmation-total{font-weight:800}
+.table-confirmation-actions{display:flex;flex-wrap:wrap;gap:8px}
+.table-confirmation-actions button{min-height:44px;margin:0}
