@@ -17,7 +17,7 @@ function TableCard({table,onToggle}){
  const [qr,setQr]=useState(null);
  const pickup=table.channel==='pickup';
  const dineTest=table.label.startsWith('TEST SUR PLACE · ');
- const hasQr=!pickup&&!dineTest;
+ const hasQr=!pickup&&!dineTest&&!table.label.startsWith('SUR PLACE · ');
  const link=useMemo(()=>{
   const u=new URL('/',process.env.NEXT_PUBLIC_MENU_BASE_URL||location.origin);
   u.searchParams.set('table',table.token); return u.href;
@@ -59,7 +59,10 @@ export default function Staff(){
  },[db,role,viewer,tab]);
  const loadTables=useCallback(async()=>{
   const {data,error}=await db.from('dining_tables').select('id,label,token,active,channel').order('id');
-  if(error)setMessage('Impossible de charger les tables.');else setTables(data);
+  if(error)setMessage('Impossible de charger les tables.');else {
+   const current=data.filter(t=>t.active&&t.channel==='table'&&t.label.startsWith('SUR PLACE · '));
+   setTables(current.length?current:data.filter(t=>t.active&&t.channel==='table'&&t.label.startsWith('TEST SUR PLACE · ')));
+  }
  },[db]);
  const loadSummary=useCallback(async()=>{
   const {data,error}=await db.rpc('restaurant_summary',{p_days:days});
@@ -108,9 +111,9 @@ export default function Staff(){
   <div className="staff-header"><div><p>ASKIM FOOD</p><h1>Espace staff</h1></div>{viewer&&<button type="button" onClick={()=>{setMessage('');void db.auth.signOut()}}>Déconnexion</button>}</div>
   {message&&<p role="status" className="staff-notice">{message}</p>}
   {!viewer?<form className="staff-card staff-form" onSubmit={signIn}><label>Adresse e-mail<input name="email" type="email" required autoComplete="username"/></label><label>Mot de passe<input name="password" type="password" required autoComplete="current-password"/></label><button disabled={pending==='login'}>Se connecter</button></form>:!role?<p>Ce compte n’a pas accès à l’espace staff.</p>:<>
-   <nav className="staff-tabs" aria-label="Sections staff">{[['kitchen','Cuisine'],...(role==='admin'?[['orders','Commandes'],['menu','Menu'],['tables','Tables et QR'],['analytics','Statistiques']]:[])].map(([id,label])=><button key={id} type="button" aria-pressed={tab===id} onClick={()=>{setMessage('');setTab(id)}}>{label}</button>)}</nav>
+   <nav className="staff-tabs" aria-label="Sections staff">{[['kitchen','Cuisine'],...(role==='admin'?[['orders','Commandes'],['menu','Menu'],['tables','Tables'],['analytics','Statistiques']]:[])].map(([id,label])=><button key={id} type="button" aria-pressed={tab===id} onClick={()=>{setMessage('');setTab(id)}}>{label}</button>)}</nav>
    {role==='admin'&&tab==='menu'&&<Catalog db={db}/>}
-   {tab==='tables'&&<><form className="staff-card staff-form" onSubmit={addTable}><label>Nom de la table<input name="label" required maxLength="40" placeholder="ex. Table 1"/></label><button>Ajouter une table</button></form><div className="staff-grid">{tables.map(table=><TableCard key={table.id} table={table} onToggle={toggleTable}/>)}</div></>}
+   {tab==='tables'&&<><p>Commandes à table par branche. Aucun QR nécessaire pour le moment.</p><div className="staff-grid">{tables.map(table=><TableCard key={table.id} table={table} onToggle={toggleTable}/>)}</div></>}
    {tab==='analytics'&&<><label>Période <select value={days} onChange={e=>setDays(Number(e.target.value))}><option value={1}>Aujourd’hui</option><option value={7}>7 jours</option><option value={30}>30 jours</option></select></label>
     <div className="staff-grid">{summary&&[['Reçues',summary.received],['Servies',summary.served],['Annulées',summary.cancelled],['Valeur des commandes servies',money(summary.served_value)]].map(([name,n])=><article className="staff-card" key={name}><span>{name}</span><p><strong>{n}</strong></p></article>)}</div>
     <p>La valeur des commandes servies ne confirme pas les paiements encaissés.</p></>}

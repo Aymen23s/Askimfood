@@ -13,7 +13,7 @@ function routes(){
  if(!Array.isArray(config)||config.length>250)return[];
  const safe=config.filter(t=>t&&branchIds.includes(t.branch)&&typeof t.ref==="string"&&validRef.test(t.ref)&&typeof t.token==="string"&&uuid.test(t.token)&&typeof t.label==="string"&&t.label.length>0&&t.label.length<=24);
  if(new Set(safe.map(t=>t.branch+"/"+t.ref)).size!==safe.length||new Set(safe.map(t=>t.token)).size!==safe.length)return[];
- return safe;
+ return safe.filter(t=>t.ref==="1");
 }
 export function GET(){
  const tables=routes();
