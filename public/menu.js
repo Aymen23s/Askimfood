@@ -195,3 +195,72 @@ function translateCounter() {
 }
 translateCounter();
 document.getElementById('language').addEventListener('change',translateCounter);
+
+(function initAskimShowcase(){
+ const frame=document.querySelector('.showcase');
+ if(!frame)return;
+ const features=[
+  {cat:6,word:'BURGER', ar:['برغر','خبز محمّص، جبن ذايب، ولقمة ما تتنساش.'],fr:['Burger','Pain doré, fromage fondant et cœur généreux.'],en:['Burger','Toasted bun, melted cheese and a big bite.']},
+  {cat:8,word:'CRUNCH',ar:['تاكوس كرانشي','القرمشة من برا، والبنّة من داخل.'],fr:['Tacos crunchy','Une croûte qui craque, une garniture qui fond.'],en:['Crunchy tacos','A crisp shell with a melty filling.']},
+  {cat:17,word:'CRISPY',ar:['دجاج مقرمش','دجاج كريسبي وجبن، لقمة ورا لقمة.'],fr:['Poulet crispy','Du poulet croustillant et une touche de fromage.'],en:['Crispy chicken','Crunchy chicken with a hit of cheese.']},
+  {cat:18,word:'PIZZA',ar:['بيتزا','صوص طماطم وجبن فوق عجينة ذهبية.'],fr:['Pizza','Sauce tomate, fromage et pâte bien dorée.'],en:['Pizza','Tomato sauce and cheese on a golden crust.']}
+ ];
+ const labels={ar:['شوف الأطباق','السابق','التالي','الأصناف المختارة'],fr:['Voir les plats','Précédent','Suivant','Catégories en vedette'],en:['View dishes','Previous','Next','Featured categories']};
+ const tabs=[...frame.querySelectorAll('[data-feature]')];
+ const arrows=[...frame.querySelectorAll('[data-step]')];
+ const image=frame.querySelector('.showcase-photo img');
+ const heading=frame.querySelector('h1');
+ const photo=frame.querySelector('.showcase-photo');
+ const caption=frame.querySelector('.showcase-caption');
+ const bands=[...frame.querySelectorAll('.showcase-bands i')];
+ const action=frame.querySelector('.showcase-category');
+ let active=0;
+ function animate(el,frames,options){
+  el.getAnimations().forEach(a=>a.cancel());
+  el.animate(frames,{easing:'cubic-bezier(.18,.72,.24,1)',...options});
+ }
+ function show(index,dir=0){
+  active=index;
+  const l=document.documentElement.lang in labels ? document.documentElement.lang : 'ar';
+  const f=features[active];
+  const rtl=l==='ar';
+  frame.dataset.scene=String(active);
+  const dot=document.createElement('span');
+  dot.textContent='.';
+  heading.replaceChildren(f[l][0],dot);
+  frame.querySelector('.showcase-lede').textContent=f[l][1];
+  frame.querySelector('.showcase-count').textContent=String(index+1).padStart(2,'0')+' / 04';
+  frame.querySelector('.showcase-word').textContent=f.word;
+  const source='/food/'+categoryImages[f.cat]+'.webp';
+  if(image.getAttribute('src')!==source)image.src=source;
+  action.firstElementChild.textContent=labels[l][0];
+  tabs.forEach((tab,i)=>{
+   tab.lastElementChild.textContent=features[i][l][0];
+   tab.setAttribute('aria-pressed',String(i===active));
+  });
+  arrows.forEach((arrow,i)=>arrow.setAttribute('aria-label',labels[l][i+1]));
+  frame.querySelector('.showcase-rail').setAttribute('aria-label',labels[l][3]);
+  if(!dir||matchMedia('(prefers-reduced-motion: reduce)').matches||!photo.animate)return;
+  const x=(rtl?-1:1)*dir;
+  bands.forEach((band,i)=>animate(band,[{clipPath:x>0?'inset(0 0 0 23%)':'inset(0 23% 0 0)',opacity:.5},{clipPath:'inset(0 0 0 0)',opacity:1}],{duration:480,delay:i*45,fill:'backwards'}));
+  animate(photo,[{transform:'translateX('+x*28+'px) rotate('+x*6+'deg) scale(.95)',opacity:.68},{transform:'rotate(-7deg) scale(1)',opacity:1}],{duration:540});
+  animate(caption,[{transform:'translateY(12px)',opacity:.4},{transform:'none',opacity:1}],{duration:330});
+ }
+ action.addEventListener('click',e=>{
+  const i=features[active].cat;
+  if((liveCatalogRequired&&!menuReady)||!visibleCount(i))return;
+  e.preventDefault();
+  $('search').value='';
+  openCategory(i);
+ });
+ arrows.forEach(btn=>btn.addEventListener('click',()=>{
+  const step=Number(btn.dataset.step);
+  show((active+step+features.length)%features.length,step);
+  const a=tabs[active], rail=a.parentElement;
+  const child=a.getBoundingClientRect(), parent=rail.getBoundingClientRect();
+  if(child.left<parent.left||child.right>parent.right) rail.scrollBy({left:child.left-parent.left,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+ }));
+ tabs.forEach((btn,i)=>btn.addEventListener('click',()=>{if(i!==active)show(i,i>active?1:-1);}));
+ $('language').addEventListener('change',()=>show(active));
+ show(0);
+})();
