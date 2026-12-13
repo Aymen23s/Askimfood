@@ -134,3 +134,11 @@ html[lang=ar] .comptoir .showcase h1{font-size:clamp(44px,6vw,84px);line-height:
  .comptoir .showcase-rail{flex:1 1 100%}
  .comptoir .showcase-nav{margin-inline-start:auto}
 }
+#dine-order[hidden], #dine-order label[hidden]{display:none}
+#table-confirmation{width:min(92vw,460px);max-height:80dvh;overflow:auto}
+#table-confirmation h2{margin-top:0}
+#table-confirmation ul{padding-inline-start:1.4rem}
+#table-confirmation li{padding-block:.2rem}
+#table-confirmation-total{font-weight:800}
+.table-confirmation-actions{display:flex;flex-wrap:wrap;gap:8px}
+.table-confirmation-actions button{min-height:44px;margin:0}

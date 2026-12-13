@@ -78,7 +78,154 @@ function categoryHeading(c,i) {
   }
   return `<h2 class="search-group-title">${c}</h2>`;
 }
-function render(){if(liveCatalogRequired&&!menuReady){$('filters').textContent='';$('menuList').textContent=(menuError?menuOffline:menuPending)[lang];return;}if(selected>=0&&!visibleCount(selected))selected=-1;const q=$('search').value.trim().toLowerCase();$('filters').innerHTML=[[t(21),-1],...data.map((x,i)=>[x[0],i]).filter(([,i])=>visibleCount(i)>0)].map(([c,i])=>`<button class="${selected===i?'active':''}" onclick="selectCat(${i})">${c}</button>`).join('');if(selected===-1&&!q){$('menuList').innerHTML='<div class="collection-grid">'+data.map(([c],i)=>visibleCount(i)?categoryCard(c,visibleCount(i),i):'').join('')+'</div><p class="photo-note">'+stockNote[lang]+'</p>';return;} $('menuList').innerHTML=data.map(([c,items],i)=>{if(selected!==-1&&selected!==i)return '';let rows=items.map(([n,p],j)=>isVisible(i+'-'+j)&&((c+' '+n).toLowerCase().includes(q))?`<article class="item"><div>${n}<br><strong>${p} ${t(27)}</strong></div>${isAvailable(i+'-'+j)?`<button aria-label="${t(26)}${n}" onclick="change('${i}-${j}',1)">+</button>`:`<span class="sold-out">${stockText[lang]}</span>`}</article>`:'').join('');return rows?`<section class="group">${categoryHeading(c,i)}<div class="items">${rows}</div></section>`:''}).join('')||'<p>'+t(22)+'</p>'}function selectCat(i){selected=i;render()}function change(k,d){if(d>0&&!isAvailable(k))return;basket[k]=(basket[k]||0)+d;if(basket[k]<=0)delete basket[k];update();if(d>0)printCounterTicket()}function update(){syncTableOrder();let total=0,count=0; $('cartItems').innerHTML=Object.entries(basket).map(([k,v])=>{let [i,j]=k.split('-').map(Number),[n,p]=data[i][1][j];total+=p*v;count+=v;return `<div class="line"><span>${data[i][0]} — ${n}<br><b>${p*v} ${t(27)}</b></span><button onclick="change('${k}',-1)">−</button>${v}<button onclick="change('${k}',1)">+</button></div>`}).join('')||t(23);$('total').textContent=total+' '+t(27);$('cartTotal').textContent=t(24)+total+' '+t(27);$('openCart').textContent=t(25)+' ('+count+')'}$('search').addEventListener('input',render);$('openCart').onclick=()=>{$('deliveryOptions').hidden=true;$('tableNotice').hidden=true;$('cart').showModal()};document.getElementById('language').onchange=e=>setLang(e.target.value);initTableOrder();initPickupOrder();let saved='ar';try{saved=localStorage.getItem('askim-lang')||'ar'}catch(e){}setLang(['ar','fr','en'].includes(saved)?saved:'ar');void refreshLiveMenu();window.addEventListener('focus',()=>void refreshLiveMenu());
+function render(){if(liveCatalogRequired&&!menuReady){$('filters').textContent='';$('menuList').textContent=(menuError?menuOffline:menuPending)[lang];return;}if(selected>=0&&!visibleCount(selected))selected=-1;const q=$('search').value.trim().toLowerCase();$('filters').innerHTML=[[t(21),-1],...data.map((x,i)=>[x[0],i]).filter(([,i])=>visibleCount(i)>0)].map(([c,i])=>`<button class="${selected===i?'active':''}" onclick="selectCat(${i})">${c}</button>`).join('');if(selected===-1&&!q){$('menuList').innerHTML='<div class="collection-grid">'+data.map(([c],i)=>visibleCount(i)?categoryCard(c,visibleCount(i),i):'').join('')+'</div><p class="photo-note">'+stockNote[lang]+'</p>';return;} $('menuList').innerHTML=data.map(([c,items],i)=>{if(selected!==-1&&selected!==i)return '';let rows=items.map(([n,p],j)=>isVisible(i+'-'+j)&&((c+' '+n).toLowerCase().includes(q))?`<article class="item"><div>${n}<br><strong>${p} ${t(27)}</strong></div>${isAvailable(i+'-'+j)?`<button aria-label="${t(26)}${n}" onclick="change('${i}-${j}',1)">+</button>`:`<span class="sold-out">${stockText[lang]}</span>`}</article>`:'').join('');return rows?`<section class="group">${categoryHeading(c,i)}<div class="items">${rows}</div></section>`:''}).join('')||'<p>'+t(22)+'</p>'}function selectCat(i){selected=i;render()}function change(k,d){if(d>0&&!isAvailable(k))return;basket[k]=(basket[k]||0)+d;if(basket[k]<=0)delete basket[k];update();if(d>0)printCounterTicket()}function update(){syncTableOrder();syncDineOrder();let total=0,count=0; $('cartItems').innerHTML=Object.entries(basket).map(([k,v])=>{let [i,j]=k.split('-').map(Number),[n,p]=data[i][1][j];total+=p*v;count+=v;return `<div class="line"><span>${data[i][0]} — ${n}<br><b>${p*v} ${t(27)}</b></span><button onclick="change('${k}',-1)">−</button>${v}<button onclick="change('${k}',1)">+</button></div>`}).join('')||t(23);$('total').textContent=total+' '+t(27);$('cartTotal').textContent=t(24)+total+' '+t(27);$('openCart').textContent=t(25)+' ('+count+')'}$('search').addEventListener('input',render);$('openCart').onclick=()=>{$('deliveryOptions').hidden=true;closeDineOrder();$('cart').showModal()};document.getElementById('language').onchange=e=>setLang(e.target.value);var dineOrder;
+const dineCopy={
+ ar:{branch:'اختر الفرع',table:'اختر الطاولة',el:'الحجار',si:'سيدي عمار',hint:'طلب تجريبي داخل المطعم. لن يتم تحضير الطعام.',send:'إرسال طلب الطاولة التجريبي',sent:'وصل طلب الطاولة التجريبي رقم '},
+ fr:{branch:'Choisir le restaurant',table:'Choisir la table',el:'El Hadjar',si:'Sidi Amar',hint:'Essai sur place. Aucune commande réelle ne sera préparée.',send:'Envoyer la commande test à table',sent:'Commande test à table reçue : n° '},
+ en:{branch:'Choose a branch',table:'Choose a table',el:'El Hadjar',si:'Sidi Amar',hint:'Dine-in test only. No food will be prepared.',send:'Send test table order',sent:'Test table order received: #'}
+};
+function closeDineOrder(){
+ $('tableNotice').hidden=true;
+ if($('dine-order'))$('dine-order').hidden=true;
+}
+function openDineOrder(){
+ $('deliveryOptions').hidden=true;
+ if(tOrder?.kind!=='pickup'&&tOrder?.table){showTableReview('qr');return;}
+ const panel=$('dine-order');
+ $('tableNotice').hidden=!!panel;
+ if(panel){panel.hidden=false;syncDineOrder();if(tableReviewData('dine'))showTableReview('dine');else if(!dineOrder.branch)$('dine-branch').focus();else $('dine-result').focus();}
+}
+function initDineOrder(){
+ const endpoint=liveCatalogRequired?'/api/dine-in-live':'/api/dine-in-order';
+ fetch(endpoint,{cache:'no-store'}).then(async r=>{
+  if(!r.ok)return;
+  const data=await r.json();
+  if(data.mode!==(liveCatalogRequired?'live':'test')||!Array.isArray(data.tables)||!data.tables.length)return;
+  dineOrder={tables:data.tables,branch:null,ref:null,endpoint,mode:data.mode,pending:false,key:null,requestId:null,status:null};
+  const panel=document.createElement('section');panel.id='dine-order';panel.className='pickup-box';panel.hidden=true;
+  const hint=document.createElement('p');hint.id='dine-hint';hint.className='notice';panel.append(hint);
+  for(const part of ['branch','table']){
+   const label=document.createElement('label');label.htmlFor='dine-'+part;
+   const title=document.createElement('span');title.id='dine-'+part+'-label';label.append(title);
+   const select=document.createElement('select');select.id='dine-'+part;label.hidden=part==='table';label.append(select);
+   select.add(new Option('',''));panel.append(label);
+  }
+  const branch=panel.querySelector('#dine-branch');
+  for(const id of [...new Set(data.tables.map(t=>t.branch))])branch.add(new Option('',id));
+  branch.onchange=()=>{dineOrder.branch=branch.value;resetDineAttempt();renderDineTables();const table=$('dine-table');if(table.options.length===2)table.selectedIndex=1;dineOrder.ref=table.value||null;syncDineOrder()};
+  panel.querySelector('#dine-table').onchange=e=>{dineOrder.ref=e.target.value;resetDineAttempt();syncDineOrder()};
+  const status=document.createElement('p');status.id='dine-result';status.tabIndex=-1;status.className='notice';status.setAttribute('role','status');panel.append(status);
+  const submit=document.createElement('button');submit.id='dine-submit';submit.type='button';submit.className='cta';submit.onclick=()=>showTableReview("dine");panel.append(submit);
+  $('tableNotice').after(panel);renderDineTables();syncDineOrder();
+ }).catch(()=>{});
+}
+function resetDineAttempt(){dineOrder.key=null;dineOrder.requestId=null;dineOrder.status=null;}
+function renderDineTables(){
+ const select=$('dine-table');if(!select)return;
+ select.replaceChildren(new Option('',''));
+ for(const t of dineOrder.tables.filter(t=>t.branch===dineOrder.branch))select.add(new Option(t.label,t.ref));
+ select.closest('label').hidden=select.options.length<=2;
+}
+function syncDineOrder(){
+ if(!dineOrder||!$('dine-branch'))return;
+ const c=dineCopy[lang],b=$('dine-branch'),t=$('dine-table'),button=$('dine-submit');
+ $('dine-hint').textContent=dineOrder.mode==='live'?'':c.hint;
+ $('dine-branch-label').textContent=c.branch;$('dine-table-label').textContent=c.table;
+ for(const o of b.options)o.text=o.value==='el-hadjar'?c.el:o.value==='sidi-amar'?c.si:c.branch;
+ t.options[0].text=c.table;
+ b.disabled=dineOrder.pending;t.disabled=dineOrder.pending||!dineOrder.branch;
+ $('dine-result').textContent=dineOrder.status==='sent'?(dineOrder.mode==='live'?tableCopy('sent',dineOrder.order):c.sent+dineOrder.order):dineOrder.status?tableCopy(dineOrder.status):!menuReady?tableCopy('offline'):!Object.keys(basket).length?tableCopy('empty'):'';
+ button.textContent=reviewCopy[lang].title;button.disabled=!menuReady||dineOrder.pending||!dineOrder.branch||!dineOrder.ref||!Object.keys(basket).length;
+}
+async function submitDineOrder(){
+ if(!dineOrder?.branch||!dineOrder.ref||!menuReady||dineOrder.pending)return;
+ const items=Object.entries(basket).map(([id,qty])=>({id,qty,price:liveCatalog.get(id).price_dzd}));
+ if(!items.length)return;
+ if(items.length>20||items.some(i=>i.qty>12)||items.reduce((n,i)=>n+i.qty,0)>30){dineOrder.status='invalid_order';syncDineOrder();return;}
+ const branch=dineOrder.branch,tableRef=dineOrder.ref,snapshot=JSON.stringify([branch,tableRef,items]);
+ if(snapshot!==dineOrder.key||!dineOrder.requestId){dineOrder.key=snapshot;dineOrder.requestId=crypto.randomUUID();}
+ dineOrder.pending=true;dineOrder.status='wait';syncDineOrder();
+ try{
+  const r=await fetch(dineOrder.endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({branch,tableRef,requestId:dineOrder.requestId,items})});
+  const data=await r.json();
+  if(r.ok){
+   for(const {id,qty} of items){if((basket[id]??0)<=qty)delete basket[id];else basket[id]-=qty;}
+   resetDineAttempt();dineOrder.order=data.id;dineOrder.status='sent';update();
+  }else if(data.error==='menu_changed'){
+   await refreshLiveMenu();resetDineAttempt();dineOrder.status='menu_changed';
+  }else dineOrder.status=['invalid_order','table_rate_limit'].includes(data.error)?data.error:data.error==='invalid_table'?'invalid':data.error==='unavailable'?'offline':'failed';
+ }catch{dineOrder.status='failed';}finally{dineOrder.pending=false;syncDineOrder();}
+}
+
+const reviewCopy={
+ ar:{title:'تأكد طلبك؟',yes:'نعم، أرسل الطلب',no:'لا، نعدّل الطلب',total:'المجموع'},
+ fr:{title:'Confirmer votre commande ?',yes:'Oui, envoyer',no:'Non, modifier',total:'Total'},
+ en:{title:'Confirm your order?',yes:'Yes, send order',no:'No, modify',total:'Total'}
+};
+function tableReviewData(kind){
+ const qr=kind==='qr';
+ const state=qr?tOrder:dineOrder;
+ if(!state||!menuReady||state.pending)return null;
+ const dest=qr&&state.kind!=='pickup'&&state.table?[state.token]:!qr&&state.branch&&state.ref?[state.branch,state.ref]:null;
+ const entries=Object.entries(basket);
+ if(!dest||!entries.length||entries.some(([id])=>!liveCatalog.has(id)||!isAvailable(id)))return null;
+ const items=entries.map(([id,qty])=>({id,qty,price:liveCatalog.get(id).price_dzd}));
+ return {snapshot:JSON.stringify([...dest,items]),items};
+}
+function showTableReview(kind){
+ const review=tableReviewData(kind);
+ if(!review)return;
+ let sheet=$('table-confirmation');
+ if(!sheet){
+  sheet=document.createElement('dialog');
+  sheet.id='table-confirmation';
+  sheet.setAttribute('aria-labelledby','table-confirmation-title');
+  sheet.setAttribute('aria-describedby','table-confirmation-location table-confirmation-total');
+  sheet.innerHTML='<h2 id="table-confirmation-title"></h2><p id="table-confirmation-location"></p><ul id="table-confirmation-items"></ul><p id="table-confirmation-total"></p><div class="table-confirmation-actions"><button type="button" id="table-confirmation-no" autofocus></button><button type="button" class="cta" id="table-confirmation-yes"></button></div>';
+  $('cart').after(sheet);
+ }
+ if(sheet.open)return;
+ const copy=reviewCopy[lang];
+ const exit=()=>{
+  sheet.close();
+  $('cart').close();
+  closeDineOrder();
+  const search=$('search');
+  search.focus({preventScroll:true});
+  $('menu').scrollIntoView({block:'start'});
+ };
+ $('table-confirmation-title').textContent=copy.title;
+ const destination=kind==='qr'?tOrder.table:[...$('dine-branch').selectedOptions,...$('dine-table').selectedOptions].map(o=>o.text).join(' · ');
+ $('table-confirmation-location').textContent=destination;
+ $('table-confirmation-items').replaceChildren(...review.items.map(({id,qty})=>{
+  const [i,j]=id.split('-').map(Number);
+  const li=document.createElement('li');
+  li.textContent=qty+' × '+data[i][1][j][0];
+  return li;
+ }));
+ const total=review.items.reduce((n,item)=>n+item.qty*item.price,0);
+ $('table-confirmation-total').textContent=copy.total+' : '+total.toLocaleString(lang==='ar'?'ar-DZ':lang)+' '+t(27);
+ $('table-confirmation-no').textContent=copy.no;
+ $('table-confirmation-yes').textContent=copy.yes;
+ $('table-confirmation-no').onclick=exit;
+ sheet.oncancel=e=>{e.preventDefault();exit();};
+ $('table-confirmation-yes').onclick=()=>{
+  if(!sheet.open)return;
+  const current=tableReviewData(kind);
+  sheet.close();
+  if(current?.snapshot!==review.snapshot){
+   if(kind==='qr'){tOrder.status='menu_changed';syncTableOrder();}
+   else{dineOrder.status='menu_changed';syncDineOrder();}
+   return;
+  }
+  if(kind==='qr')void submitTableOrder();
+  else void submitDineOrder();
+ };
+ sheet.showModal();
+ $('table-confirmation-no').focus();
+}
+
+initTableOrder();initPickupOrder();initDineOrder();let saved='ar';try{saved=localStorage.getItem('askim-lang')||'ar'}catch(e){}setLang(['ar','fr','en'].includes(saved)?saved:'ar');void refreshLiveMenu();window.addEventListener('focus',()=>void refreshLiveMenu());
 var tOrder;
 function initTableOrder(){
   if(liveCatalogRequired)return;
@@ -89,7 +236,7 @@ function initTableOrder(){
   notice.id='table-order-message'; notice.className='notice'; notice.setAttribute('role','status');
   const button=document.createElement('button');
   button.type='button'; button.id='send-table-order';button.className='cta';button.hidden=true;
-  button.onclick=submitTableOrder;
+  button.onclick=()=>showTableReview("qr");
   $('cartTotal').after(notice,button);
   tOrder.status='checking';syncTableOrder();
   fetch('/api/table-order?table='+encodeURIComponent(token),{cache:'no-store'}).then(async res=>{
@@ -149,7 +296,7 @@ function syncTableOrder(){
 
  notice.textContent=(tOrder.table?tableCopy('table')+tOrder.table+' · ':'')+(tOrder.status?tableCopy(tOrder.status,tOrder.order):tOrder.table&&!menuReady?tableCopy('offline'):'');
  button.textContent=tableCopy('confirm');
- button.hidden=!tOrder.table;
+ button.hidden=true;
  button.disabled=!menuReady||tOrder.pending||!Object.keys(basket).length;
 }
 async function submitTableOrder(){
