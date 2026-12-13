@@ -104,11 +104,11 @@ export default function Staff(){
   setMessage('');const {error}=await db.from('dining_tables').update({active:!t.active}).eq('id',t.id);
   if(error)setMessage('Ce QR n’a pas été modifié.');else await loadTables();
  }
- if(!url||!key)return <main className="staff-shell" lang="fr" dir="ltr"><h1>Espace staff</h1><p>La connexion Supabase n’est pas configurée pour ce déploiement.</p></main>;
+ if(!url||!key)return <main className="staff-shell" lang="fr" dir="ltr"><h1>Askim Staff Dashboard</h1><p>La connexion Supabase n’est pas configurée pour ce déploiement.</p></main>;
  if(viewer===undefined||viewer&&role===undefined)return <main className="staff-shell" lang="fr" dir="ltr"><p>Chargement…</p></main>;
  const visible=orders.filter(o=>matchesKitchenQueue(o.table_label,queueFilter));
  return <main className="staff-shell" lang="fr" dir="ltr">
-  <div className="staff-header"><div><p>ASKIM FOOD</p><h1>Espace staff</h1></div>{viewer&&<button type="button" onClick={()=>{setMessage('');void db.auth.signOut()}}>Déconnexion</button>}</div>
+  <div className="staff-header"><div><p>ASKIM FOOD</p><h1>Askim Staff Dashboard</h1></div>{viewer&&<button type="button" onClick={()=>{setMessage('');void db.auth.signOut()}}>Déconnexion</button>}</div>
   {message&&<p role="status" className="staff-notice">{message}</p>}
   {!viewer?<form className="staff-card staff-form" onSubmit={signIn}><label>Adresse e-mail<input name="email" type="email" required autoComplete="username"/></label><label>Mot de passe<input name="password" type="password" required autoComplete="current-password"/></label><button disabled={pending==='login'}>Se connecter</button></form>:!role?<p>Ce compte n’a pas accès à l’espace staff.</p>:<>
    <nav className="staff-tabs" aria-label="Sections staff">{[['kitchen','Cuisine'],...(role==='admin'?[['orders','Commandes'],['menu','Menu'],['tables','Tables'],['analytics','Statistiques']]:[])].map(([id,label])=><button key={id} type="button" aria-pressed={tab===id} onClick={()=>{setMessage('');setTab(id)}}>{label}</button>)}</nav>
