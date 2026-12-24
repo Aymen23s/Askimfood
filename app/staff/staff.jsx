@@ -27,7 +27,7 @@ function TableCard({table,onToggle}){
  {table.active&&qr&&<a download={'askim-table-'+table.id+'.png'} href={qr}><img alt={'Télécharger le QR de '+table.label} src={qr} width="150" height="150"/></a>}
  <div className="staff-actions">{table.active&&<a className="cta" href={link} target="_blank" rel="noreferrer">Tester le lien</a>}<button type="button" onClick={()=>onToggle(table)}>{table.active?'Désactiver':'Réactiver'}</button></div></article>;
 }
-export default function Staff(){
+export default function Staff({owner=false}){
  const db=useMemo(()=>typeof window!=='undefined'&&url&&key?createClient(url,key):null,[]);
  const [viewer,setViewer]=useState(undefined),[role,setRole]=useState(undefined),[orders,setOrders]=useState([]),[tables,setTables]=useState([]),[summary,setSummary]=useState(null),[days,setDays]=useState(7),[tab,setTab]=useState('kitchen'),[connection,setConnection]=useState(false),[message,setMessage]=useState(''),[pending,setPending]=useState(null);
  useEffect(()=>{
@@ -39,10 +39,10 @@ export default function Staff(){
   let alive=true; setRole(undefined); setOrders([]);setTables([]);setSummary(null);setConnection(false);setTab('kitchen');
   if(!db||!viewer)return;
   db.from('staff_members').select('role').eq('user_id',viewer).maybeSingle().then(({data,error})=>{
-   if(!alive)return;setRole(data?.role??null);if(error)setMessage('Impossible de vérifier les droits.');
+   if(!alive)return;setRole(owner ? (data?.role==='admin'?'admin':null) : (data?.role?'staff':null));if(error)setMessage('Impossible de vérifier les droits.');
   });
   return()=>{alive=false};
- },[db,viewer]);
+ },[db,viewer,owner]);
  const refresh=useCallback(async()=>{
   if(!db||!role||!viewer)return;
   let q=db.from('orders').select('id,table_label,status,total_dzd,created_at,order_items(title,quantity,unit_dzd)');
@@ -96,10 +96,10 @@ export default function Staff(){
   setMessage('');const {error}=await db.from('dining_tables').update({active:!t.active}).eq('id',t.id);
   if(error)setMessage('Ce QR n’a pas été modifié.');else await loadTables();
  }
- if(!url||!key)return <main className="staff-shell" lang="fr" dir="ltr"><h1>Espace staff</h1><p>La connexion Supabase n’est pas configurée pour ce déploiement.</p></main>;
+ if(!url||!key)return <main className="staff-shell" lang="fr" dir="ltr"><h1>{owner?'Administration':'Cuisine'}</h1><p>La connexion Supabase n’est pas configurée pour ce déploiement.</p></main>;
  if(viewer===undefined||viewer&&role===undefined)return <main className="staff-shell" lang="fr" dir="ltr"><p>Chargement…</p></main>;
  return <main className="staff-shell" lang="fr" dir="ltr">
-  <div className="staff-header"><div><p>ASKIM FOOD</p><h1>Espace staff</h1></div>{viewer&&<button type="button" onClick={()=>{setMessage('');void db.auth.signOut()}}>Déconnexion</button>}</div>
+  <div className="staff-header"><xyz-theme lang="fr"></xyz-theme><div><p>ASKIM FOOD</p><h1>{owner?'Administration':'Cuisine'}</h1></div>{viewer&&<button type="button" onClick={()=>{setMessage('');void db.auth.signOut()}}>Déconnexion</button>}</div>
   {message&&<p role="status" className="staff-notice">{message}</p>}
   {!viewer?<form className="staff-card staff-form" onSubmit={signIn}><label>Adresse e-mail<input name="email" type="email" required autoComplete="username"/></label><label>Mot de passe<input name="password" type="password" required autoComplete="current-password"/></label><button disabled={pending==='login'}>Se connecter</button></form>:!role?<p>Ce compte n’a pas accès à l’espace staff.</p>:<>
    <nav className="staff-tabs" aria-label="Sections staff">{[['kitchen','Cuisine'],...(role==='admin'?[['orders','Commandes'],['menu','Menu'],['tables','Tables et QR'],['analytics','Statistiques']]:[])].map(([id,label])=><button key={id} type="button" aria-pressed={tab===id} onClick={()=>{setMessage('');setTab(id)}}>{label}</button>)}</nav>
@@ -109,7 +109,7 @@ export default function Staff(){
     <div className="staff-grid">{summary&&[['Reçues',summary.received],['Servies',summary.served],['Annulées',summary.cancelled],['Valeur des commandes servies',money(summary.served_value)]].map(([name,n])=><article className="staff-card" key={name}><span>{name}</span><p><strong>{n}</strong></p></article>)}</div>
     <p>La valeur des commandes servies ne confirme pas les paiements encaissés.</p></>}
    {(tab==='orders'||tab==='kitchen')&&<><p className="staff-notice" role="status">{connection?'● En direct':'Actualisation toutes les 15 secondes'}</p>
-   <div className="staff-grid">{orders.length===0&&<p>Aucune commande à afficher.</p>}{orders.map(o=><article className="staff-card" key={o.id}><div className="staff-header"><strong>#{o.id} · {o.table_label}</strong><span>{labels[o.status]}</span></div><time dateTime={o.created_at}>{clock(o.created_at)}</time><ul>{o.order_items.map((item,i)=><li key={i}>{item.quantity} × {item.title}</li>)}</ul><p>{money(o.total_dzd)}</p><div className="staff-actions">{moves[o.status]&&<button type="button" disabled={pending!==null} onClick={()=>void move(o,moves[o.status][0])}>{moves[o.status][1]}</button>}
+   <div className="staff-grid">{orders.length===0&&<p>Aucune commande à afficher.</p>}{orders.map(o=><article className="staff-card" key={o.id}><div className="staff-header"><xyz-theme lang="fr"></xyz-theme><strong>#{o.id} · {o.table_label}</strong><span>{labels[o.status]}</span></div><time dateTime={o.created_at}>{clock(o.created_at)}</time><ul>{o.order_items.map((item,i)=><li key={i}>{item.quantity} × {item.title}</li>)}</ul><p>{money(o.total_dzd)}</p><div className="staff-actions">{moves[o.status]&&<button type="button" disabled={pending!==null} onClick={()=>void move(o,moves[o.status][0])}>{moves[o.status][1]}</button>}
    {role==='admin'&&moves[o.status]&&<button type="button" className="staff-cancel" disabled={pending!==null} onClick={()=>{if(window.confirm('Annuler cette commande ?'))void move(o,'cancelled')}}>Annuler</button>}</div></article>)}</div></>}
   </>}
  </main>;
